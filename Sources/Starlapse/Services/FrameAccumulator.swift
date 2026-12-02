@@ -225,21 +225,28 @@ final class FrameAccumulator: @unchecked Sendable {
     /// first frame of every segment does. That removes the need to clear beforehand, which
     /// at full sensor resolution is a ~200 MB write of zeros the next dispatch overwrites
     /// anyway, and removes the whole class of "stacked on top of the previous segment" bugs.
+    ///
+    /// Returns false when the frame could not be decoded or Metal had no command buffer:
+    /// nothing was added, and the caller must not count it.
+    @discardableResult
     func add(
         _ pixelBuffer: CVPixelBuffer,
         transform: simd_float3x3?,
         mode: StackMode,
         replacingContents: Bool = false
-    ) {
+    ) -> Bool {
         let shaderMode: UInt32 = replacingContents ? 2 : (mode == .trails ? 1 : 0)
-        blend(pixelBuffer, transform: transform, shaderMode: shaderMode)
-        frameCount = replacingContents ? 1 : frameCount + 1
+        let added = blend(pixelBuffer, transform: transform, shaderMode: shaderMode)
+        // A frame the GPU never took is not in the stack, so it is not counted: the count
+        // is what the shader divides and warms up by.
+        if added { frameCount = replacingContents ? 1 : frameCount + 1 }
         // Done with this camera buffer: let the pool have it back.
         decodedSource = nil
+        return added
     }
 
-    private func blend(_ pixelBuffer: CVPixelBuffer, transform: simd_float3x3?, shaderMode: UInt32) {
-        guard let source = decode(pixelBuffer), let accumulator, let spread else { return }
+    private func blend(_ pixelBuffer: CVPixelBuffer, transform: simd_float3x3?, shaderMode: UInt32) -> Bool {
+        guard let source = decode(pixelBuffer), let accumulator, let spread else { return false }
 
         var params = StackParams(
             transform: transform ?? matrix_identity_float3x3,
@@ -250,7 +257,7 @@ final class FrameAccumulator: @unchecked Sendable {
             warmup: Self.clipWarmup
         )
 
-        run(accumulatePipeline, over: accumulator) { encoder in
+        return run(accumulatePipeline, over: accumulator) { encoder in
             encoder.setTexture(source, index: 0)
             encoder.setTexture(accumulator, index: 1)
             encoder.setTexture(spread, index: 2)
