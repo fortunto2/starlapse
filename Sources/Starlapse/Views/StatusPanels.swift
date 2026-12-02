@@ -100,7 +100,7 @@ struct StatusPanels: View {
 
     /// Tonight's shower: its rate for Pro, its name and the way to the paywall otherwise.
     @ViewBuilder
-    private func showerRow(_ shower: ShowerActivity) -> some View {
+    private func showerRow(_ shower: SkyDirector.ShowerActivity) -> some View {
         if model.showsEvents {
             if shower.isWorthShooting {
                 ReadoutRow(
