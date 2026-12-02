@@ -323,12 +323,12 @@ final class CaptureViewModel {
         // directly, which sidestepped the derivation entirely.
         // Moon mode switches to the telephoto; a press inside that second waits for it.
         await lensSwitch?.value
-        let isDayPhoto = isDayPhoto
+        let dayPhoto = isDayPhoto
         session = SessionFacts(
-            isDayPhoto: isDayPhoto,
+            isDayPhoto: dayPhoto,
             heat: ProcessInfo.processInfo.thermalState,
             holdRate: attitude.shakeLog.recentRate(),
-            tone: isDayPhoto ? .day : tone
+            tone: dayPhoto ? .day : tone
         )
         state = .capturing
 
@@ -352,7 +352,8 @@ final class CaptureViewModel {
         )
         let plan: SegmentPlan = switch mode {
         case .still: .still(activeSettings, tone: session.tone)
-        case .timelapse(let timelapseSettings): .timelapse(activeSettings, timelapse: timelapseSettings, tone: tone)
+        case .timelapse(let timelapseSettings):
+            .timelapse(activeSettings, timelapse: timelapseSettings, tone: session.tone)
         case .detector(let detectorSettings): .watching(detectorSettings)
         }
         if session.isDayPhoto {

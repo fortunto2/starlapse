@@ -17,6 +17,8 @@ final class CaptureEngine: @unchecked Sendable {
     private let output = AVCaptureVideoDataOutput()
     private let logger = Logger.starlapse("capture")
 
+    /// Capture queue only, like every method here. Internal, not private, because the
+    /// exposure setters live in `CaptureEngine+Exposure.swift`; nothing else may touch it.
     var device: AVCaptureDevice?
     /// The format the session picked for itself at commit — the one it is known to start on.
     private var sessionFormat: AVCaptureDevice.Format?
