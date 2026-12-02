@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 import SkyKit
 import SkyMeter
-import StackKit
 
 /// Locking the overlay to the stars in the live view.
 ///
@@ -58,16 +57,11 @@ extension CaptureViewModel {
         )
         let moment = SkyMoment(location: location, date: Date())
         let solved = await Task.detached(priority: .utility) { () -> PlateMatch? in
-            let stars = StarDetector(threshold: 5, maxStars: 150)
-                .detect(in: frame.pixels, width: frame.width, height: frame.height)
             var options = PlateMatch.Options()
             // Roll comes from gravity and is good to a degree or two; no need to search
             // the whole circle the way an unknown buffer orientation would.
             options.rotations = Array(stride(from: -12.0, through: 12.0, by: 2.0))
-            return PlateMatch.solve(
-                detected: stars, pointing: assumed, moment: moment,
-                width: frame.width, height: frame.height, options: options
-            )
+            return PlateMatch.solve(frame: frame, pointing: assumed, moment: moment, options: options)
         }.value
 
         // A frame taken while the phone moved belongs to neither reading of the sensors.

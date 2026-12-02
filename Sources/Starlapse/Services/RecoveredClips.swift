@@ -12,7 +12,7 @@ import os
 /// plays up to its last fragment.
 enum RecoveredClips {
 
-    private static let logger = Logger(subsystem: "co.superduperai.starlapse", category: "recovery")
+    private static let logger = Logger.starlapse("recovery")
 
     /// Outside `tmp`, which iOS may empty, and outside Documents, which the user sees.
     static var directory: URL {

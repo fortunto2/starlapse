@@ -38,7 +38,7 @@ final class TimelapseWriter: @unchecked Sendable {
     private let height: Int
     private let frameRate: Int
     private let stamp: Int
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "timelapse")
+    private let logger = Logger.starlapse("timelapse")
     /// Decided when the session starts: a purchase mid-shoot does not split one clip in two.
     private let watermark: Bool
 

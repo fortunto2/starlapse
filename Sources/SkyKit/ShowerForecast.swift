@@ -216,12 +216,9 @@ extension SkyDirector {
             guard twilight.isDarkEnoughForAstrophotography else { continue }
             sawNight = true
 
-            let jd = AstroTime.julianDate(from: moment)
-            let moon = SolarSystem.moonState(jd: jd)
-            let moonPosition = moon.position.horizontal(at: location, date: moment)
-            let conditions = Conditions(
-                twilight: twilight, moon: moon, moonPosition: moonPosition, darkness: 1
-            )
+            let conditions = conditions(at: location, date: moment, twilight: twilight, scoreDarkness: false)
+            let moon = conditions.moon
+            let moonPosition = conditions.moonPosition
             let radiant = shower.radiant.horizontal(at: location, date: moment)
             everUp = everUp || radiant.altitude > 10
             let rate = expectedRate(shower: shower, radiant: radiant, date: moment, conditions: conditions)

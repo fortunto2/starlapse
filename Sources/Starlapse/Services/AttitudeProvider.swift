@@ -20,7 +20,7 @@ final class AttitudeProvider: NSObject {
 
     private let motion = CMMotionManager()
     private let locationManager = CLLocationManager()
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "attitude")
+    private let logger = Logger.starlapse("attitude")
 
     /// The reference frame the sensor fusion is running in, once a sample has arrived.
     private(set) var referenceFrame: CMAttitudeReferenceFrame?
@@ -29,9 +29,6 @@ final class AttitudeProvider: NSObject {
 
     /// Direction the rear camera is currently aimed.
     private(set) var aim = HorizontalCoordinates(azimuth: 0, altitude: 0)
-    /// Rotation of the device about the view axis, radians — used to keep overlay labels
-    /// upright when the phone is on its side.
-    private(set) var roll: Double = 0
     /// The preview image's turn about the lens axis, degrees — see `PreviewGeometry`.
     private(set) var imageRoll: Double = 0
     private(set) var location: GeographicCoordinates?
@@ -84,15 +81,12 @@ final class AttitudeProvider: NSObject {
         // Screenshot mode: the Simulator has no GPS and no magnetometer, so the sky overlay
         // would be empty and a permission dialog would sit over the shot. Stand in for both.
         // The positions are still computed for real — this only supplies where and which way.
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
+        if UITestFlags.stubSky {
             location = GeographicCoordinates(latitude: 28.754, longitude: -17.885)
             // UITEST_AIM=az,alt points the phone elsewhere: 235,30 looks into the galactic
             // core on the screenshot night.
-            let parts = (ProcessInfo.processInfo.environment["UITEST_AIM"] ?? "")
-                .split(separator: ",").compactMap { Double($0) }
-            aim = parts.count == 2
-                ? HorizontalCoordinates(azimuth: parts[0], altitude: parts[1])
-                : HorizontalCoordinates(azimuth: 96, altitude: 44)
+            let aimed = UITestFlags.aim ?? (azimuth: 96, altitude: 44)
+            aim = HorizontalCoordinates(azimuth: aimed.azimuth, altitude: aimed.altitude)
             isHeadingAvailable = true
             return
         }
@@ -186,6 +180,22 @@ final class AttitudeProvider: NSObject {
         }
     }
 
+    /// Where the rear camera points, from the third row of the attitude's rotation matrix
+    /// in a north-referenced, Z-vertical frame (x north, y west, z up).
+    ///
+    /// rotationMatrix maps reference → body, so its transpose maps body → reference.
+    /// The camera looks along the body's −z, and rotating (0, 0, −1) by the transpose is
+    /// just the negated third row.
+    nonisolated static func aim(m31: Double, m32: Double, m33: Double) -> HorizontalCoordinates {
+        let north = -m31
+        let east = m32
+        let up = -m33
+        return HorizontalCoordinates(
+            azimuth: atan2(east, north).degrees,
+            altitude: asin(up.clamped(to: -1 ... 1)).degrees
+        )
+    }
+
     /// Convert device attitude into a direction on the sky.
     ///
     /// In the `.xTrueNorthZVertical` frame X points to true north and Z points up, making
@@ -194,18 +204,7 @@ final class AttitudeProvider: NSObject {
     private func update(from motion: CMDeviceMotion) {
         let rotation = motion.attitude.rotationMatrix
 
-        // rotationMatrix maps reference → body, so its transpose maps body → reference.
-        // Rotating (0, 0, −1) by the transpose is just the negated third row.
-        let north = -rotation.m31
-        let west = -rotation.m32
-        let up = -rotation.m33
-
-        let east = -west
-        let azimuth = atan2(east, north).degrees
-        let altitude = asin(up.clamped(to: -1 ... 1)).degrees
-
-        aim = HorizontalCoordinates(azimuth: azimuth, altitude: altitude)
-        roll = motion.attitude.roll
+        aim = Self.aim(m31: rotation.m31, m32: rotation.m32, m33: rotation.m33)
         // World up in the phone's own axes is the third column of reference → body.
         imageRoll = PreviewGeometry.imageRoll(worldUpX: rotation.m13, worldUpY: rotation.m23)
     }

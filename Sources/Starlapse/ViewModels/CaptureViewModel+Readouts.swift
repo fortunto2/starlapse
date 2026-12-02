@@ -77,7 +77,7 @@ extension CaptureViewModel {
     /// this instant; only the instant is chosen.
     var planDate: Date {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
+        if UITestFlags.stubSky {
             var components = DateComponents()
             components.year = 2026
             components.month = 8

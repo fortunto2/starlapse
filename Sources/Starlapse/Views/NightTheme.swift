@@ -116,6 +116,20 @@ extension View {
             .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
+    /// One choice in a row of them: filled when chosen, outlined when not. The mode row
+    /// and the light presets are the same control at two heights.
+    func nightChip(isOn: Bool, minHeight: CGFloat) -> some View {
+        font(NightTheme.mono(11, weight: isOn ? .bold : .regular))
+            .foregroundStyle(isOn ? Color.black : NightTheme.dim)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
+            .background(isOn ? NightTheme.primary : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(isOn ? Color.clear : NightTheme.dim.opacity(0.5), lineWidth: 1)
+            )
+    }
+
     /// For text drawn straight onto the sky, with no panel behind it.
     func skyLegible() -> some View {
         shadow(color: .black, radius: 2, x: 0, y: 0)

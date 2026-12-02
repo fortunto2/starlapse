@@ -14,7 +14,7 @@ import os
 /// it, because a crash three lenses deep is not a bug report anyone can act on.
 enum Hardware {
 
-    private static let logger = Logger(subsystem: "co.superduperai.starlapse", category: "hardware")
+    private static let logger = Logger.starlapse("hardware")
 
     /// Perform one camera call. Throws `CameraError.configurationFailed` instead of
     /// terminating the process when AVFoundation rejects the value.

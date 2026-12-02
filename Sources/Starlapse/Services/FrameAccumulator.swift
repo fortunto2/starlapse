@@ -186,16 +186,11 @@ final class FrameAccumulator: @unchecked Sendable {
 
     func clear() {
         frameCount = 0
-        guard let accumulator, let spread,
-              let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return }
-
-        encoder.setComputePipelineState(clearPipeline)
-        encoder.setTexture(accumulator, index: 0)
-        encoder.setTexture(spread, index: 1)
-        dispatch(encoder, pipeline: clearPipeline, width: accumulator.width, height: accumulator.height)
-        encoder.endEncoding()
-        buffer.commit()
+        guard let accumulator, let spread else { return }
+        run(clearPipeline, over: accumulator) { encoder in
+            encoder.setTexture(accumulator, index: 0)
+            encoder.setTexture(spread, index: 1)
+        }
     }
 
     private func makeTexture(
@@ -215,31 +210,13 @@ final class FrameAccumulator: @unchecked Sendable {
     /// Returns nil until a frame has been through `downsample`.
     func readLuminance(from pixelBuffer: CVPixelBuffer) -> [Float]? {
         guard let source = decode(pixelBuffer), let luma else { return nil }
-        guard let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return nil }
-
-        encoder.setComputePipelineState(downsamplePipeline)
-        encoder.setTexture(source, index: 0)
-        encoder.setTexture(luma, index: 1)
-        dispatch(encoder, pipeline: downsamplePipeline, width: luma.width, height: luma.height)
-        encoder.endEncoding()
-
-        buffer.commit()
         // Star detection is the next step and needs the pixels, so this one blocking wait
         // is unavoidable. At one frame per second it is invisible.
-        buffer.waitUntilCompleted()
-
-        var pixels = [Float](repeating: 0, count: luma.width * luma.height)
-        pixels.withUnsafeMutableBytes { raw in
-            guard let base = raw.baseAddress else { return }
-            luma.getBytes(
-                base,
-                bytesPerRow: luma.width * MemoryLayout<Float>.size,
-                from: MTLRegionMake2D(0, 0, luma.width, luma.height),
-                mipmapLevel: 0
-            )
+        let ran = run(downsamplePipeline, over: luma, waiting: true) { encoder in
+            encoder.setTexture(source, index: 0)
+            encoder.setTexture(luma, index: 1)
         }
-        return pixels
+        return ran ? Self.floats(in: luma) : nil
     }
 
     /// Add one frame to the stack, optionally warped to cancel the sky's rotation.
@@ -248,23 +225,28 @@ final class FrameAccumulator: @unchecked Sendable {
     /// first frame of every segment does. That removes the need to clear beforehand, which
     /// at full sensor resolution is a ~200 MB write of zeros the next dispatch overwrites
     /// anyway, and removes the whole class of "stacked on top of the previous segment" bugs.
+    ///
+    /// Returns false when the frame could not be decoded or Metal had no command buffer:
+    /// nothing was added, and the caller must not count it.
+    @discardableResult
     func add(
         _ pixelBuffer: CVPixelBuffer,
         transform: simd_float3x3?,
         mode: StackMode,
         replacingContents: Bool = false
-    ) {
+    ) -> Bool {
         let shaderMode: UInt32 = replacingContents ? 2 : (mode == .trails ? 1 : 0)
-        blend(pixelBuffer, transform: transform, shaderMode: shaderMode)
-        frameCount = replacingContents ? 1 : frameCount + 1
+        let added = blend(pixelBuffer, transform: transform, shaderMode: shaderMode)
+        // A frame the GPU never took is not in the stack, so it is not counted: the count
+        // is what the shader divides and warms up by.
+        if added { frameCount = replacingContents ? 1 : frameCount + 1 }
         // Done with this camera buffer: let the pool have it back.
         decodedSource = nil
+        return added
     }
 
-    private func blend(_ pixelBuffer: CVPixelBuffer, transform: simd_float3x3?, shaderMode: UInt32) {
-        guard let source = decode(pixelBuffer), let accumulator, let spread else { return }
-        guard let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return }
+    private func blend(_ pixelBuffer: CVPixelBuffer, transform: simd_float3x3?, shaderMode: UInt32) -> Bool {
+        guard let source = decode(pixelBuffer), let accumulator, let spread else { return false }
 
         var params = StackParams(
             transform: transform ?? matrix_identity_float3x3,
@@ -275,14 +257,12 @@ final class FrameAccumulator: @unchecked Sendable {
             warmup: Self.clipWarmup
         )
 
-        encoder.setComputePipelineState(accumulatePipeline)
-        encoder.setTexture(source, index: 0)
-        encoder.setTexture(accumulator, index: 1)
-        encoder.setTexture(spread, index: 2)
-        encoder.setBytes(&params, length: MemoryLayout<StackParams>.stride, index: 0)
-        dispatch(encoder, pipeline: accumulatePipeline, width: accumulator.width, height: accumulator.height)
-        encoder.endEncoding()
-        buffer.commit()
+        return run(accumulatePipeline, over: accumulator) { encoder in
+            encoder.setTexture(source, index: 0)
+            encoder.setTexture(accumulator, index: 1)
+            encoder.setTexture(spread, index: 2)
+            encoder.setBytes(&params, length: MemoryLayout<StackParams>.stride, index: 0)
+        }
     }
 
     /// Render the current stack. Must be called on the capture queue.
@@ -293,9 +273,6 @@ final class FrameAccumulator: @unchecked Sendable {
     func resolve(tone: ToneSettings, mode: StackMode) -> MTLTexture? {
         guard let accumulator, let display = displayPool.acquire() else { return nil }
 
-        guard let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return nil }
-
         var toneParams = ToneParams(
             blackPoint: tone.blackPoint,
             stretch: tone.stretch,
@@ -304,16 +281,17 @@ final class FrameAccumulator: @unchecked Sendable {
         )
         var modeValue = UInt32(mode == .trails ? 1 : 0)
 
-        encoder.setComputePipelineState(resolvePipeline)
-        encoder.setTexture(accumulator, index: 0)
-        encoder.setTexture(display, index: 1)
-        encoder.setBytes(&toneParams, length: MemoryLayout<ToneParams>.stride, index: 0)
-        encoder.setBytes(&modeValue, length: MemoryLayout<UInt32>.stride, index: 2)
-        dispatch(encoder, pipeline: resolvePipeline, width: display.width, height: display.height)
-        encoder.endEncoding()
-
-        buffer.commit()
-        buffer.waitUntilCompleted()
+        let ran = run(resolvePipeline, over: display, waiting: true) { encoder in
+            encoder.setTexture(accumulator, index: 0)
+            encoder.setTexture(display, index: 1)
+            encoder.setBytes(&toneParams, length: MemoryLayout<ToneParams>.stride, index: 0)
+            encoder.setBytes(&modeValue, length: MemoryLayout<UInt32>.stride, index: 2)
+        }
+        guard ran else {
+            // Nothing was drawn into it; a slot never handed back is a slot lost.
+            displayPool.release(display)
+            return nil
+        }
         return display
     }
 
@@ -340,6 +318,43 @@ final class FrameAccumulator: @unchecked Sendable {
             height: texture.height,
             bytesPerRow: bytesPerRow
         )
+    }
+
+    /// One compute pass over every pixel of `target`: bind, dispatch, commit.
+    ///
+    /// `waiting` blocks until the GPU is done, for a pass whose output is read straight
+    /// after. Returns false when Metal had no command buffer to give, with nothing run.
+    @discardableResult
+    private func run(
+        _ pipeline: MTLComputePipelineState,
+        over target: MTLTexture,
+        waiting: Bool = false,
+        bind: (MTLComputeCommandEncoder) -> Void
+    ) -> Bool {
+        guard let buffer = commandQueue.makeCommandBuffer(),
+              let encoder = buffer.makeComputeCommandEncoder() else { return false }
+        encoder.setComputePipelineState(pipeline)
+        bind(encoder)
+        dispatch(encoder, pipeline: pipeline, width: target.width, height: target.height)
+        encoder.endEncoding()
+        buffer.commit()
+        if waiting { buffer.waitUntilCompleted() }
+        return true
+    }
+
+    /// An `r32Float` texture's pixels, row-major.
+    private static func floats(in texture: MTLTexture) -> [Float] {
+        var pixels = [Float](repeating: 0, count: texture.width * texture.height)
+        pixels.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            texture.getBytes(
+                base,
+                bytesPerRow: texture.width * MemoryLayout<Float>.size,
+                from: MTLRegionMake2D(0, 0, texture.width, texture.height),
+                mipmapLevel: 0
+            )
+        }
+        return pixels
     }
 
     private func dispatch(
@@ -409,26 +424,21 @@ extension FrameAccumulator {
         case .unsupported:
             return nil
         }
-        guard let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return nil }
-
         let range = layout.codeRange
         var params = DecodeParams(
             black: range.black, lumaRange: range.lumaRange,
             chromaMid: range.chromaMid, chromaRange: range.chromaRange,
             hotRatio: 3, hotFloor: 0.02
         )
-        encoder.setComputePipelineState(pipeline)
-        for (index, wrapper) in wrappers.enumerated() {
-            encoder.setTexture(CVMetalTextureGetTexture(wrapper), index: index)
+        let ran = run(pipeline, over: decoded, waiting: true) { encoder in
+            for (index, wrapper) in wrappers.enumerated() {
+                encoder.setTexture(CVMetalTextureGetTexture(wrapper), index: index)
+            }
+            encoder.setTexture(decoded, index: 2)
+            encoder.setBytes(&params, length: MemoryLayout<DecodeParams>.stride, index: 0)
         }
-        encoder.setTexture(decoded, index: 2)
-        encoder.setBytes(&params, length: MemoryLayout<DecodeParams>.stride, index: 0)
-        dispatch(encoder, pipeline: pipeline, width: decoded.width, height: decoded.height)
-        encoder.endEncoding()
-        buffer.commit()
-        buffer.waitUntilCompleted()
         withExtendedLifetime(wrappers) {}
+        guard ran else { return nil }
 
         decodedSource = pixelBuffer
         return decoded
@@ -445,33 +455,17 @@ extension FrameAccumulator {
         guard let accumulator, frameCount > 0 else { return nil }
         let width = max(1, accumulator.width / scale)
         let height = max(1, accumulator.height / scale)
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .r32Float, width: width, height: height, mipmapped: false
-        )
-        descriptor.usage = [.shaderWrite, .shaderRead]
-        descriptor.storageMode = .shared
-        guard let luma = device.makeTexture(descriptor: descriptor),
-              let buffer = commandQueue.makeCommandBuffer(),
-              let encoder = buffer.makeComputeCommandEncoder() else { return nil }
+        guard let luma = makeTexture(
+            width: width, height: height, format: .r32Float, usage: [.shaderWrite, .shaderRead]
+        ) else { return nil }
         var factor = UInt32(scale)
-        encoder.setComputePipelineState(stackLumaPipeline)
-        encoder.setTexture(accumulator, index: 0)
-        encoder.setTexture(luma, index: 1)
-        encoder.setBytes(&factor, length: MemoryLayout<UInt32>.size, index: 0)
-        dispatch(encoder, pipeline: stackLumaPipeline, width: width, height: height)
-        encoder.endEncoding()
-        buffer.commit()
-        buffer.waitUntilCompleted()
-
-        var pixels = [Float](repeating: 0, count: width * height)
-        pixels.withUnsafeMutableBytes { raw in
-            guard let base = raw.baseAddress else { return }
-            luma.getBytes(
-                base, bytesPerRow: width * MemoryLayout<Float>.size,
-                from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0
-            )
+        let ran = run(stackLumaPipeline, over: luma, waiting: true) { encoder in
+            encoder.setTexture(accumulator, index: 0)
+            encoder.setTexture(luma, index: 1)
+            encoder.setBytes(&factor, length: MemoryLayout<UInt32>.size, index: 0)
         }
-        return LumaImage(pixels: pixels, width: width, height: height)
+        guard ran else { return nil }
+        return LumaImage(pixels: Self.floats(in: luma), width: width, height: height)
     }
 
     /// Resolve with no stretch and hand back 8-bit BGRA, releasing the display texture.

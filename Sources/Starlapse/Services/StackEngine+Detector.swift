@@ -21,8 +21,10 @@ extension StackEngine {
         previewCountdown -= 1
         if previewCountdown <= 0 {
             previewCountdown = Self.watchPreviewInterval
-            accumulator.add(frame.pixelBuffer, transform: nil, mode: plan.stackMode, replacingContents: true)
-            if let rendered = accumulator.resolve(tone: plan.tone, mode: plan.stackMode) {
+            let added = accumulator.add(
+                frame.pixelBuffer, transform: nil, mode: plan.stackMode, replacingContents: true
+            )
+            if added, let rendered = accumulator.resolve(tone: plan.tone, mode: plan.stackMode) {
                 publish(rendered)
             }
         }

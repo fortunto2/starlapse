@@ -59,7 +59,7 @@ struct TurnInstruction: View {
             HStack(spacing: 8) {
                 Image(systemName: guidance.isOnTarget ? "checkmark" : "arrow.up")
                     .font(.system(size: 16, weight: .bold))
-                    .rotationEffect(guidance.isOnTarget ? .zero : guidance.arrowAngle)
+                    .rotationEffect(guidance.isOnTarget ? .zero : .radians(guidance.arrowRadians))
                     .foregroundStyle(NightTheme.accent)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(String(format: String(localized: "%.0f° to target"), guidance.separation))
@@ -84,7 +84,7 @@ struct MoonInFrameSlot: View {
 
     var body: some View {
         if model.moonInFrame {
-            MoonInFrameChip { model.enterMoonMode() }
+            MoonInFrameChip { model.select(.moon) }
                 .padding(.top, 6)
         }
     }

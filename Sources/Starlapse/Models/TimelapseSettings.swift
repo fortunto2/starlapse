@@ -38,12 +38,6 @@ struct TimelapseSettings: Sendable, Equatable {
         interval * Double(outputFrameRate)
     }
 
-    /// Idle seconds between frames. Zero means the sensor never rests, which gives the
-    /// smoothest motion but the least time compression.
-    var deadTime: Double {
-        max(0, interval - lightPerFrame)
-    }
-
     /// How far a star moves between consecutive output frames, in degrees. Past roughly a
     /// degree the sky visibly jumps rather than glides, which reads as stutter.
     var skyMotionPerFrame: Double {

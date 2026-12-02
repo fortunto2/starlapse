@@ -129,27 +129,26 @@ struct CaptureView: View {
     /// Drive the app to a given screen for App Store screenshots. The Simulator cannot be
     /// tapped from the command line, so each shot is reached by launch environment instead.
     private func applyScreenshotHooks() async {
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["UITEST_SKY"] == "1" else { return }
+        guard UITestFlags.stubSky else { return }
 
-        if environment["UITEST_MODE"] == "detector" {
-            model.mode = .detector(model.detectorSettings)
+        if UITestFlags.mode == "detector" {
+            model.select(.detector)
         }
-        if environment["UITEST_OVERLAY"] == "0" {
+        if UITestFlags.hidesOverlay {
             showsOverlay = false
         }
-        if environment["UITEST_MODE"] == "moon" {
-            model.enterMoonMode()
+        if UITestFlags.mode == "moon" {
+            model.select(.moon)
         }
-        if environment["UITEST_PANEL"] == "controls" {
+        if UITestFlags.panel == "controls" {
             showsControls = true
         }
-        if environment["UITEST_PANEL"] == "paywall" {
+        if UITestFlags.panel == "paywall" {
             model.showsPaywall = true
         }
-        if environment["UITEST_CAPTURE"] == "1" {
+        if UITestFlags.capture {
             // The Moon's meter needs a few frames before the shutter is worth pressing.
-            if model.isMoonMode || environment["UITEST_DAY"] == "1" { try? await Task.sleep(for: .seconds(5)) }
+            if model.isMoonMode || UITestFlags.day { try? await Task.sleep(for: .seconds(5)) }
             await model.start()
         }
     }
@@ -417,19 +416,16 @@ extension CaptureView {
         VStack(spacing: 4) {
             HStack(spacing: 6) {
                 modeButton("Exposure", isOn: !model.mode.isTimelapse && !model.mode.isDetector && !model.isMoonMode) {
-                    model.leaveMoonMode()
-                    model.mode = .still
+                    model.select(.exposure)
                 }
                 modeButton("Moon", isOn: model.isMoonMode) {
-                    model.enterMoonMode()
+                    model.select(.moon)
                 }
                 modeButton("Time-lapse", isOn: model.mode.isTimelapse) {
-                    model.leaveMoonMode()
-                    model.mode = .timelapse(model.timelapse)
+                    model.select(.timelapse)
                 }
                 modeButton("Detector", isOn: model.mode.isDetector) {
-                    model.leaveMoonMode()
-                    model.mode = .detector(model.detectorSettings)
+                    model.select(.detector)
                 }
             }
             Text(model.isMoonMode ? model.settings.stackMode.explanation : model.mode.explanation)
@@ -442,17 +438,9 @@ extension CaptureView {
     private func modeButton(_ title: LocalizedStringKey, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(NightTheme.mono(11, weight: isOn ? .bold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(isOn ? Color.black : NightTheme.dim)
-                .frame(maxWidth: .infinity, minHeight: 34)
-                .background(isOn ? NightTheme.primary : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(isOn ? Color.clear : NightTheme.dim.opacity(0.5), lineWidth: 1)
-                )
+                .nightChip(isOn: isOn, minHeight: 34)
         }
     }
 }

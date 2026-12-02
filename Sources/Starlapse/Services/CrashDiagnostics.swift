@@ -17,7 +17,7 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
 
     static let shared = CrashDiagnostics()
 
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "diagnostics")
+    private let logger = Logger.starlapse("diagnostics")
 
     /// Where reports wait to be shared.
     static var directory: URL {

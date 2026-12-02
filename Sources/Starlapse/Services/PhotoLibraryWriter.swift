@@ -34,7 +34,7 @@ enum PhotoLibraryWriter {
     }
 
     static func write(_ rendered: RenderedImage) async throws {
-        guard let image = rendered.makeUIImage() else {
+        guard let image = rendered.makeCGImage().map({ UIImage(cgImage: $0) }) else {
             throw WriteError.couldNotRender
         }
         try await PHPhotoLibrary.shared().performChanges {

@@ -169,8 +169,6 @@ struct CameraCapabilities: Sendable {
     /// iPhones. Everything longer is built by stacking.
     let maxFrameExposure: Double
     let minFrameExposure: Double
-    let supportsAppleProRAW: Bool
-    let deviceModel: String
 
     /// The widest-aperture lens: the default choice for any night shot.
     var fastestLens: LensOption? {
@@ -181,8 +179,6 @@ struct CameraCapabilities: Sendable {
         lenses: [],
         isoRange: 100...100,
         maxFrameExposure: 1,
-        minFrameExposure: 1 / 1000,
-        supportsAppleProRAW: false,
-        deviceModel: "Unavailable"
+        minFrameExposure: 1 / 1000
     )
 }

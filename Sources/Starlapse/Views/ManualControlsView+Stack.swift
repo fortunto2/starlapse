@@ -14,10 +14,7 @@ extension ManualControlsView {
             // it; picking a night mode here leaves it the same way the main screen does.
             Picker("Mode", selection: Binding(
                 get: { model.settings.stackMode },
-                set: { mode in
-                    model.leaveMoonMode()
-                    model.settings.stackMode = mode
-                }
+                set: { model.selectStack($0) }
             )) {
                 ForEach(StackMode.allCases.filter { $0 != .moon }) { mode in
                     Text(mode.title).tag(mode)
@@ -31,10 +28,7 @@ extension ManualControlsView {
 
             Toggle(isOn: Binding(
                 get: { model.mode.isTimelapse },
-                set: {
-                    if $0 { model.leaveMoonMode() }
-                    model.mode = $0 ? .timelapse(model.timelapse) : .still
-                }
+                set: { model.select($0 ? .timelapse : .exposure) }
             )) {
                 Text("Time-lapse")
                     .font(NightTheme.mono(12))

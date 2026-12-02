@@ -29,18 +29,9 @@ extension CaptureViewModel {
     /// Called once, as a session enters review.
     func reportSessionFinished() {
         reviewResult = nil
-        let outcome: SessionOutcome
-        if mode.isTimelapse {
-            if reviewVideoURL != nil {
-                outcome = .video
-            } else if progress.segmentsCompleted > 0 {
-                outcome = .noVideo
-            } else {
-                outcome = .empty
-            }
-        } else {
-            outcome = progress.framesStacked > 0 || progress.eventsRecorded > 0 ? .result : .empty
-        }
+        let outcome = Self.outcome(
+            isTimelapse: mode.isTimelapse, hasVideo: reviewVideoURL != nil, progress: progress
+        )
 
         if mode.isTimelapse, outcome != .video {
             lastSavedMessage = outcome == .empty
@@ -49,6 +40,16 @@ extension CaptureViewModel {
         }
 
         track(outcome)
+    }
+
+    /// What a session that reached review amounted to. A time-lapse is judged by its clip
+    /// alone: frames with no clip is the lost night of 24 Nov 2026, and has its own name.
+    nonisolated static func outcome(isTimelapse: Bool, hasVideo: Bool, progress: StackProgress) -> SessionOutcome {
+        guard isTimelapse else {
+            return progress.framesStacked > 0 || progress.eventsRecorded > 0 ? .result : .empty
+        }
+        if hasVideo { return .video }
+        return progress.segmentsCompleted > 0 ? .noVideo : .empty
     }
 
     /// How the review ended when it did not end in Photos. Not a new session: count sessions
@@ -62,13 +63,13 @@ extension CaptureViewModel {
 
     private func track(_ outcome: SessionOutcome, why: String? = nil) {
         var props = ["mode": mode.analyticsName, "outcome": outcome.rawValue, "heat": sessionHeatName]
-        if stoppedForHeat { props["stopped"] = "hot" }
+        if session.stoppedForHeat { props["stopped"] = "hot" }
         if let why { props["why"] = why }
         Analytics.track(
             "capture_finished",
             props: props,
             metrics: [
-                "minutes": (Date().timeIntervalSince(sessionStartedAt) / 60).rounded(),
+                "minutes": (Date().timeIntervalSince(session.startedAt) / 60).rounded(),
                 "frames": Double(progress.framesStacked),
                 "segments": Double(progress.segmentsCompleted),
                 "encoder_failures": Double(reviewEncoderFailures),

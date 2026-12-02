@@ -16,16 +16,16 @@ extension CaptureViewModel {
             stackEngine?.setHot(hot)
         }
         guard state == .capturing else { return }
-        if heat.rawValue > sessionHeat.rawValue { sessionHeat = heat }
-        if heat == .critical, !stoppedForHeat {
-            stoppedForHeat = true
+        if heat.rawValue > session.heat.rawValue { session.heat = heat }
+        if heat == .critical, !session.stoppedForHeat {
+            session.stoppedForHeat = true
             Task { await cancel() }
         }
     }
 
     /// For `capture_finished`: the hottest the phone got during the session.
     var sessionHeatName: String {
-        switch sessionHeat {
+        switch session.heat {
         case .nominal: "nominal"
         case .fair: "fair"
         case .serious: "serious"

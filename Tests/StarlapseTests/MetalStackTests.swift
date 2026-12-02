@@ -119,6 +119,21 @@ struct MetalStackTests {
 
     // MARK: - Accumulate and resolve
 
+    @Test("A frame the GPU cannot take is not counted")
+    func refusedFrameIsNotCounted() throws {
+        let accumulator = try FrameAccumulator()
+        // Textures of another size than the frame: decode refuses it, as it would a frame
+        // that arrives across a format change.
+        accumulator.reset(width: Self.width / 2, height: Self.height)
+        let frame = try Self.flat(0.4, type: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
+        #expect(!accumulator.add(frame, transform: nil, mode: .stars, replacingContents: true))
+        #expect(accumulator.frameCount == 0)
+
+        accumulator.reset(width: Self.width, height: Self.height)
+        #expect(accumulator.add(frame, transform: nil, mode: .stars, replacingContents: true))
+        #expect(accumulator.frameCount == 1)
+    }
+
     @Test("A pixel divides by the frames that reached it")
     func coverageIsPerPixel() throws {
         let accumulator = try Self.accumulator()

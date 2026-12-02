@@ -107,12 +107,9 @@ public struct StarDetector: Sendable {
         guard !samples.isEmpty else { return (0, 1e-6) }
 
         samples.sort()
-        let median = samples[samples.count / 2]
-
-        var deviations = samples.map { abs($0 - median) }
-        deviations.sort()
+        let (median, mad) = RobustStatistics.medianAndMAD(sorted: samples)
         // 1.4826 converts MAD to a standard-deviation equivalent for Gaussian noise.
-        let noise = max(deviations[deviations.count / 2] * 1.4826, 1e-6)
+        let noise = max(mad * 1.4826, 1e-6)
 
         return (median, noise)
     }

@@ -95,7 +95,7 @@ struct ReviewView: View {
     }
 
     private var headline: String {
-        if model.stoppedForHeat { return String(localized: "STOPPED: THE PHONE GOT TOO HOT") }
+        if model.session.stoppedForHeat { return String(localized: "STOPPED: THE PHONE GOT TOO HOT") }
         if model.mode.isDetector { return String(localized: "WATCH ENDED") }
         if model.isMoonMode, model.progress.framesStacked == 0 { return String(localized: "NO MOON FOUND") }
         return model.reviewVideoURL == nil
@@ -183,15 +183,14 @@ struct ReviewView: View {
                 // Night time-lapses are seconds long; looping makes them watchable without
                 // reaching for a control every two seconds.
                 player.actionAtItemEnd = .none
-                NotificationCenter.default.addObserver(
-                    forName: .AVPlayerItemDidPlayToEndTime,
-                    object: player.currentItem,
-                    queue: .main
-                ) { _ in
-                    player.seek(to: .zero)
-                    player.play()
-                }
                 self.player = player
+                player.play()
+            }
+            // Tied to the view, so it goes when the review does. A block observer added in
+            // `onAppear` was never removed and kept every reviewed clip's player alive.
+            .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
+                guard let player, (note.object as? AVPlayerItem) === player.currentItem else { return }
+                player.seek(to: .zero)
                 player.play()
             }
             .onDisappear {

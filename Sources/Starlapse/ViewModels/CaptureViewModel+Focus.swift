@@ -22,35 +22,23 @@ extension CaptureViewModel {
 
         let sweep = FocusSweep()
         let startedAt = settings.focusPosition
-        var samples: [FocusSweep.Sample] = []
 
-        let coarse = sweep.coarsePositions()
-        for (index, position) in coarse.enumerated() {
-            guard isFocusing else { break }   // cancelled
-            samples.append(await measure(position, engine: captureEngine, stack: stackEngine))
-            focusProgress = Double(index + 1) / Double(coarse.count) * 0.6
-        }
-
+        // The coarse pass fills the first 60% of the bar, the fine pass the rest.
+        var samples = await sample(
+            sweep.coarsePositions(), progress: 0...0.6, engine: captureEngine, stack: stackEngine
+        )
         guard let rough = sweep.bestPosition(from: samples) else {
             // Nothing measurable: cloud, a lens cap, or pointed at the ground. Leave the
             // lens exactly where the user had it rather than guessing.
-            settings.focusPosition = startedAt
-            try? await captureEngine.apply(activeSettings)
-            focusResult = isMoonMode ? .noMoon : .noStars
+            await abandonFocus(restoring: startedAt, engine: captureEngine)
             return
         }
 
-        let fine = sweep.finePositions(around: rough)
-        for (index, position) in fine.enumerated() {
-            guard isFocusing else { break }
-            samples.append(await measure(position, engine: captureEngine, stack: stackEngine))
-            focusProgress = 0.6 + Double(index + 1) / Double(fine.count) * 0.4
-        }
-
+        samples += await sample(
+            sweep.finePositions(around: rough), progress: 0.6...1, engine: captureEngine, stack: stackEngine
+        )
         guard let best = sweep.bestPosition(from: samples) else {
-            settings.focusPosition = startedAt
-            try? await captureEngine.apply(activeSettings)
-            focusResult = isMoonMode ? .noMoon : .noStars
+            await abandonFocus(restoring: startedAt, engine: captureEngine)
             return
         }
 
@@ -68,6 +56,31 @@ extension CaptureViewModel {
 
     func cancelAutofocus() {
         isFocusing = false
+    }
+
+    /// One pass of the sweep: measure each position in turn, moving the bar across
+    /// `progress`. Stops early, with what it has, when the sweep is cancelled.
+    private func sample(
+        _ positions: [Float],
+        progress: ClosedRange<Double>,
+        engine: CaptureEngine,
+        stack: StackEngine
+    ) async -> [FocusSweep.Sample] {
+        var samples: [FocusSweep.Sample] = []
+        for (index, position) in positions.enumerated() {
+            guard isFocusing else { break }   // cancelled
+            samples.append(await measure(position, engine: engine, stack: stack))
+            let done = Double(index + 1) / Double(positions.count)
+            focusProgress = progress.lowerBound + done * (progress.upperBound - progress.lowerBound)
+        }
+        return samples
+    }
+
+    /// The sweep found nothing to measure: put the lens back and say so.
+    private func abandonFocus(restoring position: Float, engine: CaptureEngine) async {
+        settings.focusPosition = position
+        try? await engine.apply(activeSettings)
+        focusResult = isMoonMode ? .noMoon : .noStars
     }
 
     /// Set a lens position and read back how sharp the stars are at it.

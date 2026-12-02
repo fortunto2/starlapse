@@ -321,6 +321,27 @@ The domain is separated from the platform precisely so it can be tested without 
   `capture_started`, `capture_finished`, `capture_saved`, `paywall_shown`, `pro_purchased`)
   are listed there by name, and the policy promises exactly those.
 
+## Pitfalls from the December refactor
+
+- **`make test-app` can hang ten minutes after it has finished.** A timed-out test sends
+  xcodebuild into `simctl diagnose --timeout=600`; kill it once the "Test run with" line prints.
+- **Two app tests are red on the simulator and say nothing about a change:** `ProAccessTests`
+  (the simulator's StoreKit times out, three runs in six) and `TimelapseRecoveryTests` (the
+  simulator's encoder fails, `err=-12780`). Compare with main before chasing either.
+- **Nested SkyKit types need their parent in the app** (`SkyDirector.ShowerActivity`). Lint and
+  `swiftc -parse` pass without it; only a build finds it, so build before each commit.
+- **`private(set)` on the view model is file-scoped.** A member an extension file must write has
+  to be internal; group such state in a struct (`SkyMeasurement`, `SessionFacts`) instead of
+  adding another loose property.
+- **Session facts are frozen at the shutter press** (`SessionFacts`, built in `start()`). Read
+  `session.tone` and `session.isDayPhoto` after that, never the live `tone`/`isDayPhoto`: the
+  live ones can change during the awaits and the review would not match what was rendered.
+- **`CaptureEngine.device` is internal only for `CaptureEngine+Exposure.swift`.** It is
+  capture-queue state; the compiler no longer stops a main-actor read, the rule does.
+- **Mode switches go through `CaptureViewModel.select(_:)` / `selectStack(_:)`.** Leaving the Moon
+  first is the rule (it borrows the lens, the gain and the curve); a view that sets `mode`
+  itself skips it.
+
 ## Moon mode
 
 `StackMode.moon` (`docs/plan/moon-mode.md`). Three rules it rests on:

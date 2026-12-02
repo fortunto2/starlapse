@@ -17,8 +17,7 @@ final class StackEngine: @unchecked Sendable {
     private let queue: CaptureQueue
     private let detector = StarDetector()
     private let aligner = StarAligner()
-    private let transientDetector = TransientDetector()
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "stack")
+    private let logger = Logger.starlapse("stack")
     /// Gyroscope readings to judge each frame by; nil (or empty, in the Simulator) keeps all.
     var shakeLog: ShakeLog?
 
@@ -225,20 +224,9 @@ final class StackEngine: @unchecked Sendable {
             transform = alignment
         }
 
-        // The first frame of a segment *replaces* the buffer instead of adding to it. That
-        // one rule removes every explicit clear: framing gets a fresh frame each time, a
-        // session starts from black rather than from the last framing frame, and each
-        // time-lapse segment starts clean — without a full-resolution write of zeros.
-        accumulator.add(
-            frame.pixelBuffer,
-            transform: transform,
-            mode: plan.stackMode,
-            replacingContents: framesInSegment == 0
-        )
-        framesInSegment += 1
-
-        if !plan.isFraming {
-            progress.framesStacked += 1
+        guard stack(frame, transform: transform, plan: plan) else {
+            report()
+            return
         }
 
         if framesInSegment >= plan.framesPerSegment {
@@ -251,6 +239,29 @@ final class StackEngine: @unchecked Sendable {
         }
 
         report()
+    }
+
+    /// Add the frame to the segment being built. False when the GPU did not take it:
+    /// counting it would call the previous segment's pixels a one-frame stack, so it is a
+    /// lost frame and reported as one.
+    private func stack(_ frame: SensorFrame, transform: simd_float3x3?, plan: SegmentPlan) -> Bool {
+        // The first frame of a segment *replaces* the buffer instead of adding to it. That
+        // one rule removes every explicit clear: framing gets a fresh frame each time, a
+        // session starts from black rather than from the last framing frame, and each
+        // time-lapse segment starts clean — without a full-resolution write of zeros.
+        let added = accumulator.add(
+            frame.pixelBuffer,
+            transform: transform,
+            mode: plan.stackMode,
+            replacingContents: framesInSegment == 0
+        )
+        guard added else {
+            if !plan.isFraming { progress.framesRejected += 1 }
+            return false
+        }
+        framesInSegment += 1
+        if !plan.isFraming { progress.framesStacked += 1 }
+        return true
     }
 
     /// Star and disc positions are in the quarter-size luma buffer; the shader samples the frame.

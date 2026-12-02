@@ -93,18 +93,12 @@ final class CaptureViewModel {
     var meterTask: Task<Void, Never>?
     var framingExposure: Exposure?
     var isDaylight = false
-    /// Thermal state, see `CaptureViewModel+Heat.swift`: hot now, the session's peak, and
-    /// whether the session was stopped for it.
+    /// The phone is hot right now, see `CaptureViewModel+Heat.swift`.
     var isHot = false
-    var sessionHeat = ProcessInfo.ThermalState.nominal
-    var stoppedForHeat = false
     /// Auto is the chosen light preset; mirrored here by `LightPicker`, which owns it.
     var autoLight = true
-    /// What the running or last session was: a one-frame day photo or not, and its curve.
-    var sessionIsDayPhoto = false
-    /// Gyroscope rate when the shutter was pressed: what the session's frame length is cut to.
-    var sessionHoldRate: Double?
-    var sessionTone = FrameAccumulator.ToneSettings()
+    /// What the running or last session was, fixed at the shutter press.
+    var session = SessionFacts()
     /// The person's pick from `plan.aimCandidates`; nil lets the plan choose.
     var aimChoice: AimCandidate.Kind?
     /// Written by the saving extension in the file next door, so no `private(set)` here —
@@ -125,21 +119,9 @@ final class CaptureViewModel {
     var recoveredClips: [URL] = []
     /// Asked once per launch; "Not now" leaves the clips for the next one.
     var recoveryAnswered = false
-    /// When the running session began, for `capture_finished`.
-    var sessionStartedAt = Date()
     /// Clips saved this session, newest first. Detector mode never interrupts to ask —
     /// it keeps watching, and these pile up until the session is stopped.
     var events: [RecordedEvent] = []
-
-    struct RecordedEvent: Identifiable, Sendable {
-        let id = UUID()
-        let url: URL
-        let date: Date
-        let isStreak: Bool
-        let angle: Double
-        /// On the sky, when the camera's pointing was solved from its stars.
-        let meteor: MeteorObservation?
-    }
 
     let attitude = AttitudeProvider()
 
@@ -158,7 +140,7 @@ final class CaptureViewModel {
     /// A lens switch in flight. A session must not start under one: its end put the engine
     /// back on framing over the session (0 / 0 frames, and Stop did nothing).
     private var lensSwitch: Task<Void, Never>?
-    let logger = Logger(subsystem: "co.superduperai.starlapse", category: "session")
+    let logger = Logger.starlapse("session")
 
     init() {
         let capabilities = CaptureEngine.discoverCapabilities()
@@ -251,12 +233,6 @@ final class CaptureViewModel {
         }
     }
 
-    /// Save every clip the detector caught.
-    func clearEvents() {
-        ScratchStore.remove(events.map(\.url))
-        events = []
-    }
-
     /// Push the current settings to the sensor.
     ///
     /// Called on every settings edit, not only on state transitions. Without this the lens
@@ -347,13 +323,14 @@ final class CaptureViewModel {
         // directly, which sidestepped the derivation entirely.
         // Moon mode switches to the telephoto; a press inside that second waits for it.
         await lensSwitch?.value
-        sessionIsDayPhoto = isDayPhoto
-        sessionHeat = ProcessInfo.processInfo.thermalState
-        stoppedForHeat = false
-        sessionHoldRate = attitude.shakeLog.recentRate()
-        sessionTone = sessionIsDayPhoto ? .day : tone
+        let dayPhoto = isDayPhoto
+        session = SessionFacts(
+            isDayPhoto: dayPhoto,
+            heat: ProcessInfo.processInfo.thermalState,
+            holdRate: attitude.shakeLog.recentRate(),
+            tone: dayPhoto ? .day : tone
+        )
         state = .capturing
-        sessionStartedAt = Date()
 
         do {
             if mode.isDetector {
@@ -366,36 +343,20 @@ final class CaptureViewModel {
             return
         }
 
-        if case .timelapse(let timelapseSettings) = mode {
-            let writer = try? TimelapseWriter(
-                width: accumulator?.width ?? 1920,
-                height: accumulator?.height ?? 1080,
-                frameRate: timelapseSettings.outputFrameRate,
-                watermark: Watermark.applies(isPro: entitlements.isPro)
-            )
-            timelapseWriter = writer
-
-            // Encode inline on the capture queue that produced the texture. The writer is
-            // its own queue-safe object, so the frame lands in the file before the
-            // accumulator is cleared for the next segment.
-            stackEngine.onSegmentReady = { texture, index in
-                writer?.append(texture, frameIndex: index)
-            }
-        } else {
-            stackEngine.onSegmentReady = nil
-        }
+        attachWriter(to: stackEngine)
 
         lastSavedMessage = nil
         Analytics.track(
             "capture_started",
-            props: ["mode": mode.analyticsName, "stack": sessionIsDayPhoto ? "day" : settings.stackMode.rawValue]
+            props: ["mode": mode.analyticsName, "stack": session.isDayPhoto ? "day" : settings.stackMode.rawValue]
         )
         let plan: SegmentPlan = switch mode {
-        case .still: .still(activeSettings, tone: sessionTone)
-        case .timelapse(let timelapseSettings): .timelapse(activeSettings, timelapse: timelapseSettings, tone: tone)
+        case .still: .still(activeSettings, tone: session.tone)
+        case .timelapse(let timelapseSettings):
+            .timelapse(activeSettings, timelapse: timelapseSettings, tone: session.tone)
         case .detector(let detectorSettings): .watching(detectorSettings)
         }
-        if sessionIsDayPhoto {
+        if session.isDayPhoto {
             // A daylight frame holds no night sky to measure, and no star to solve on.
             sky = SkyMeasurement()
         } else {
@@ -403,7 +364,33 @@ final class CaptureViewModel {
         }
         stackEngine.begin(plan)
         solveDetectorPointing()
+        holdScreen()
+    }
 
+    /// A time-lapse gets a writer and a hook that feeds it; every other mode gets neither.
+    private func attachWriter(to stackEngine: StackEngine) {
+        guard case .timelapse(let timelapseSettings) = mode else {
+            stackEngine.onSegmentReady = nil
+            return
+        }
+        let writer = try? TimelapseWriter(
+            width: accumulator?.width ?? 1920,
+            height: accumulator?.height ?? 1080,
+            frameRate: timelapseSettings.outputFrameRate,
+            watermark: Watermark.applies(isPro: entitlements.isPro)
+        )
+        timelapseWriter = writer
+
+        // Encode inline on the capture queue that produced the texture. The writer is
+        // its own queue-safe object, so the frame lands in the file before the
+        // accumulator is cleared for the next segment.
+        stackEngine.onSegmentReady = { texture, index in
+            writer?.append(texture, frameIndex: index)
+        }
+    }
+
+    /// Keep the screen on and dim for the length of a session; `restoreScreen` undoes it.
+    private func holdScreen() {
         // The screen stays on — iOS force-stops capture in the background, so there is no
         // such thing as a background astro session. Dimming is the honest substitute: the
         // session survives and the battery lasts.
@@ -435,7 +422,7 @@ final class CaptureViewModel {
 
         restoreScreen()
         lastSavedMessage = nil
-        reviewTone = sessionTone
+        reviewTone = session.tone
 
         if mode.isTimelapse, let writer = timelapseWriter {
             reviewVideoURL = await writer.finish()
@@ -486,13 +473,5 @@ extension CaptureViewModel {
             try? await captureEngine?.prepare(lens: settings.lens, preference: .longExposure)
         }
         try? await captureEngine?.apply(activeSettings)
-    }
-
-    var detectorSettings: DetectorSettings {
-        get {
-            if case .detector(let settings) = mode { return settings }
-            return .default
-        }
-        set { mode = .detector(newValue) }
     }
 }

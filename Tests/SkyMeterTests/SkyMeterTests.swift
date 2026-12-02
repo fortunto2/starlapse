@@ -111,6 +111,20 @@ struct SkyMeterTests {
         #expect(plate.matches.count >= 25, "\(plate.matches.count) matches")
     }
 
+    @Test("A luminance frame goes in whole: the detector the app uses finds enough to solve on")
+    func solvesFromAFrame() throws {
+        let image = Self.render(truth: Self.truth, sky: 20.5)
+        var reported = Self.truth
+        reported.center = HorizontalCoordinates(azimuth: 63, altitude: 44)
+        let solved = PlateMatch.solve(
+            frame: LumaImage(pixels: image.luminance, width: image.width, height: image.height),
+            pointing: reported, moment: SkyMoment(location: Self.madrid, date: Self.date)
+        )
+        let plate = try #require(solved)
+        #expect(plate.isTrustworthy, "\(plate.matches.count) matches, residual \(plate.residual)")
+        #expect(plate.pointing.center.separation(from: Self.truth.center) < 0.2)
+    }
+
     @Test("Sky brightness comes back within 0.15 mag at 18, 20.5 and 21.5")
     func recoversSkyBrightness() throws {
         for sky in [18.0, 20.5, 21.5] {

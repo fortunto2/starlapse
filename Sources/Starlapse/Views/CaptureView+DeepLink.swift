@@ -21,10 +21,9 @@ extension CaptureView {
         guard !model.state.isCapturing else { return }
         switch link {
         case .moon:
-            model.enterMoonMode()
+            model.select(.moon)
         case .sky:
-            model.leaveMoonMode()
-            model.mode = .still
+            model.select(.exposure)
         }
     }
 }
