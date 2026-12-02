@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 import SkyKit
 import SkyMeter
-import StackKit
 
 /// Locking the overlay to the stars in the live view.
 ///

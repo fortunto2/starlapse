@@ -5,10 +5,8 @@ import Foundation
 /// The mode row, the Moon chip, the controls sheet, a deep link and the screenshot hooks all
 /// switch modes, and each used to spell out the same two steps: leave the Moon, then set the
 /// mode. The order is the rule (Moon mode borrows the lens, the gain and the curve, and has
-/// to give them back before a night mode reads them), so it lives here once.
-///
-/// One caller still leaves the Moon by hand: the stack-mode picker in the controls sheet,
-/// which changes `settings.stackMode` and not the mode.
+/// to give them back before a night mode reads them), so it lives here once. No view calls
+/// `enterMoonMode()` or `leaveMoonMode()` itself.
 extension CaptureViewModel {
 
     /// The four buttons of the mode row. The Moon is a stack mode of a still, not a
@@ -31,6 +29,13 @@ extension CaptureViewModel {
             leaveMoonMode()
             mode = .detector(detectorSettings)
         }
+    }
+
+    /// Pick a night stack (stars, trails…) from the controls sheet. The Moon is not in that
+    /// list; choosing from it while on the Moon leaves the Moon first, as the mode row does.
+    func selectStack(_ stackMode: StackMode) {
+        leaveMoonMode()
+        settings.stackMode = stackMode
     }
 
     /// Change one time-lapse setting. The running mode carries its own copy of the
