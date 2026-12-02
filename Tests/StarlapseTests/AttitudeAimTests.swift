@@ -2,18 +2,19 @@ import Testing
 @testable import Starlapse
 
 /// The camera's direction from the attitude matrix. The reference frame is x north, y west,
-/// z up; the arguments are where the screen's outward normal (the body's +z) points in it,
-/// and the rear camera looks the opposite way. A sign slip here mirrors the whole overlay.
+/// z up. The matrix's third row (m31, m32, m33) is where the screen's outward normal, the
+/// body's +z, points in that frame, and the rear camera looks the opposite way: a normal
+/// pointing west (m32 = +1) is a camera looking east. A sign slip here mirrors the overlay.
 @Suite("Aim from device attitude")
 struct AttitudeAimTests {
 
-    /// `north`, `west`, `up`: the screen normal's components.
-    private func aim(_ north: Double, _ west: Double, _ up: Double) -> (azimuth: Double, altitude: Double) {
-        let aim = AttitudeProvider.aim(m31: north, m32: west, m33: up)
+    /// The screen normal's north, west and up components, as CoreMotion's matrix holds them.
+    private func aim(_ m31: Double, _ m32: Double, _ m33: Double) -> (azimuth: Double, altitude: Double) {
+        let aim = AttitudeProvider.aim(m31: m31, m32: m32, m33: m33)
         return (aim.azimuth, aim.altitude)
     }
 
-    @Test("Flat on a table, screen up, the camera looks at the ground")
+    @Test("Flat on a table, screen up (the identity attitude), the camera looks at the ground")
     func flat() {
         #expect(abs(aim(0, 0, 1).altitude + 90) < 1e-9)
     }

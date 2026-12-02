@@ -84,7 +84,7 @@ struct MoonInFrameSlot: View {
 
     var body: some View {
         if model.moonInFrame {
-            MoonInFrameChip { model.enterMoonMode() }
+            MoonInFrameChip { model.select(.moon) }
                 .padding(.top, 6)
         }
     }
