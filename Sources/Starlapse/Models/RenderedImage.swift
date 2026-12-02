@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import UIKit
 
 /// A finished frame as plain bytes, safe to hand to any actor.
 ///
@@ -30,9 +29,5 @@ struct RenderedImage: Sendable {
             shouldInterpolate: false,
             intent: .defaultIntent
         )
-    }
-
-    func makeUIImage() -> UIImage? {
-        makeCGImage().map { UIImage(cgImage: $0) }
     }
 }

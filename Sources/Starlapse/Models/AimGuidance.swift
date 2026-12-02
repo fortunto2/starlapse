@@ -1,6 +1,5 @@
 import Foundation
 import SkyKit
-import SwiftUI
 
 /// How far the camera is off target, and which way to swing it.
 ///
@@ -41,6 +40,7 @@ struct AimGuidance: Sendable, Equatable {
         return parts.isEmpty ? String(localized: "on target") : parts.joined(separator: " · ")
     }
 
-    /// Rotation for an arrow that points along the shortest path to the target.
-    var arrowAngle: Angle { .radians(atan2(azimuth, altitude)) }
+    /// Rotation, in radians clockwise from up, for an arrow that points along the shortest
+    /// path to the target.
+    var arrowRadians: Double { atan2(azimuth, altitude) }
 }
