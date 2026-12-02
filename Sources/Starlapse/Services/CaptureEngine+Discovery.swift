@@ -27,9 +27,7 @@ extension CaptureEngine {
                 ],
                 isoRange: 55...12288,
                 maxFrameExposure: 1.0,
-                minFrameExposure: 1.0 / 8000,
-                supportsAppleProRAW: true,
-                deviceModel: "iPhone"
+                minFrameExposure: 1.0 / 8000
             )
         }
         #endif
@@ -63,9 +61,7 @@ extension CaptureEngine {
             lenses: lenses,
             isoRange: facts.isoRange,
             maxFrameExposure: facts.longestFrame,
-            minFrameExposure: facts.shortestShutter,
-            supportsAppleProRAW: discovery.devices.count >= 3,
-            deviceModel: primary.localizedName
+            minFrameExposure: facts.shortestShutter
         )
     }
 

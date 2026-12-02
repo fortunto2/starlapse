@@ -42,7 +42,6 @@ public struct PlateMatch: Sendable {
         }
 
         public var scale: Double { (scaledCos * scaledCos + scaledSin * scaledSin).squareRoot() }
-        public var rotationDegrees: Double { atan2(scaledSin, scaledCos).degrees }
     }
 
     public let matches: [MatchedStar]

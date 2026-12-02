@@ -12,16 +12,6 @@ struct SensorFrame {
     let index: Int
 }
 
-protocol CameraServiceProtocol: AnyObject {
-    var capabilities: CameraCapabilities { get }
-
-    func requestAuthorization() async -> Bool
-    func prepare() async throws
-    func apply(_ settings: CaptureSettings) async throws
-    func startStreaming() async throws
-    func stopStreaming() async
-}
-
 enum CameraError: LocalizedError {
     case authorizationDenied
     case noCameraAvailable

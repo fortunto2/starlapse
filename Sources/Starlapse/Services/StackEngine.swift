@@ -17,7 +17,6 @@ final class StackEngine: @unchecked Sendable {
     private let queue: CaptureQueue
     private let detector = StarDetector()
     private let aligner = StarAligner()
-    private let transientDetector = TransientDetector()
     private let logger = Logger.starlapse("stack")
     /// Gyroscope readings to judge each frame by; nil (or empty, in the Simulator) keeps all.
     var shakeLog: ShakeLog?

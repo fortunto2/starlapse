@@ -31,10 +31,6 @@ struct DetectorSettings: Sendable, Equatable {
 
     var captureFrameRate: Double { 1.0 / max(frameExposure, 0.01) }
 
-    /// Curve for the live view while watching. Nearly linear — this is a viewfinder, and
-    /// stretching it would only make the noise floor look alarming.
-    var previewTone: FrameAccumulator.ToneSettings { .neutral }
-
     var preRollFrames: Int { max(2, Int((preRoll * captureFrameRate).rounded())) }
     var postRollFrames: Int { max(1, Int((postRoll * captureFrameRate).rounded())) }
     /// Frames the ring must hold: both windows, since it keeps recording after the trigger.
@@ -61,27 +57,4 @@ struct DetectorSettings: Sendable, Equatable {
         }
         return nil
     }
-}
-
-/// A saved event, with everything needed to report it later.
-///
-/// Written alongside the clip from the start, even though nothing consumes it yet: time,
-/// place and direction are what turn a nice video into an observation, and they cannot be
-/// recovered afterwards.
-struct DetectionRecord: Sendable, Codable {
-    let date: Date
-    let latitude: Double?
-    let longitude: Double?
-    /// Where the camera was pointed, degrees.
-    let azimuth: Double?
-    let altitude: Double?
-    /// Field of view of the lens used, degrees — needed to turn pixels into angles.
-    let fieldOfView: Double
-    /// Direction of the streak across the frame, degrees.
-    let streakAngle: Double
-    let elongation: Double
-    let pixelCount: Int
-    /// Shower whose radiant was up and best matches, if any.
-    let likelyShower: String?
-    let clipFilename: String
 }

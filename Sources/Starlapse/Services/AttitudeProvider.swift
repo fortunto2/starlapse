@@ -29,9 +29,6 @@ final class AttitudeProvider: NSObject {
 
     /// Direction the rear camera is currently aimed.
     private(set) var aim = HorizontalCoordinates(azimuth: 0, altitude: 0)
-    /// Rotation of the device about the view axis, radians — used to keep overlay labels
-    /// upright when the phone is on its side.
-    private(set) var roll: Double = 0
     /// The preview image's turn about the lens axis, degrees — see `PreviewGeometry`.
     private(set) var imageRoll: Double = 0
     private(set) var location: GeographicCoordinates?
@@ -202,7 +199,6 @@ final class AttitudeProvider: NSObject {
         let altitude = asin(up.clamped(to: -1 ... 1)).degrees
 
         aim = HorizontalCoordinates(azimuth: azimuth, altitude: altitude)
-        roll = motion.attitude.roll
         // World up in the phone's own axes is the third column of reference → body.
         imageRoll = PreviewGeometry.imageRoll(worldUpX: rotation.m13, worldUpY: rotation.m23)
     }

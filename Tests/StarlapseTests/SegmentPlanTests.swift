@@ -14,9 +14,7 @@ struct SegmentPlanTests {
         lenses: [],
         isoRange: 50...3200,
         maxFrameExposure: 1.0,
-        minFrameExposure: 1.0 / 1000,
-        supportsAppleProRAW: true,
-        deviceModel: "Test"
+        minFrameExposure: 1.0 / 1000
     )
 
     static var settings: CaptureSettings {

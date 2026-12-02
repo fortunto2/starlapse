@@ -53,21 +53,4 @@ enum ScratchStore {
             logger.info("Cleared \(removed) leftover file(s), \(bytes / 1_048_576) MB")
         }
     }
-
-    /// How much scratch space is currently in use — shown to the user rather than left as
-    /// a surprise in Settings.
-    static func bytesInUse() -> Int {
-        let manager = FileManager.default
-        guard let contents = try? manager.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: [.fileSizeKey],
-            options: [.skipsHiddenFiles]
-        ) else { return 0 }
-
-        return contents
-            .filter { $0.lastPathComponent.hasPrefix(prefix) }
-            .reduce(0) { total, url in
-                total + ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-            }
-    }
 }
