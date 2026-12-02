@@ -90,24 +90,47 @@ first gave three nits (fixed in `d68019f`); the second repeated two bugs that pr
   a branch, so delete it in the merge commit; the same content is in the brain inbox note
   "Starlapse refactor branch fortunto2/refactor-starlapse".
 
+## Second pass (same day, after the first report)
+
+| Commit | What | Why |
+|---|---|---|
+| `a7b47af` | `SkyDirector.conditions(at:date:twilight:scoreDarkness:)` used by `plan`, `bestTimeTonight` and `ShowerForecast`; `RobustStatistics.medianAndMAD(sorted:)` used by `StarDetector` and `DarkFrame` (the two copies with the same upper-median convention). 2 new tests. | Two items from "Left". Done by a subagent, diff read by me. |
+| `50a2ce1` | `CaptureEngine+Exposure.swift`: `applyOnQueue`, `applyFrameWindow`, `applyExposure` moved byte for byte. `CaptureEngine.swift` 500 → 387 lines. `device` and `stubSky` went from `private` to internal for it. | The file sat on the lint limit. Subagent; I checked every removed line is present in the new file. |
+| `20b6fba` | `SessionFacts` replaces six `session…` properties of the view model; `start()` (80 lines, five jobs) hands the writer to `attachWriter(to:)` and the screen to `holdScreen()`. `RecordedEvent`, `clearEvents`, `detectorSettings` moved to the extensions that use them. `CaptureViewModel.swift` 498 → 477. | The first step of the largest item in "Left". |
+| `77636de` | Review fixes: the time-lapse plan takes `session.tone` like the still plan does; the local in `start()` no longer shadows `isDayPhoto`; `device` carries a queue-only comment. | `/code-review high` on the second pass. |
+
+Checks on `77636de`: `swift test` green, 138 tests; SwiftLint 0 violations; app tests on a
+temporary simulator 87 green and the same two red as on main (`ProAccessTests` StoreKit timeout,
+`TimelapseRecoveryTests`), run on `20b6fba`; the review fixes after it were compiled by the
+device build. **A Debug build of this commit is installed on the iPhone 14 Pro Max** (it replaced
+the App Store build 1.2.3 (34) with 1.2.3 (35)). The earlier build of the branch launched there:
+camera session up, attitude in the true-north frame, no errors from the app in the device log.
+Nobody has pressed the shutter on it yet; the phone locked before each later launch.
+
+Third `/code-review high` (on the second pass only): no bug introduced. Applied: the three in the
+last row. Not applied: `darkness: 1` as a placeholder in the shower scans (it was there before,
+now it has a parameter name); a golden test per caller of `RobustStatistics` (the star-detection
+and dark-frame suites already run through it); one `session` value means a heat change
+re-evaluates readers of any session field (at most three changes per session).
+
+**One behaviour note:** a time-lapse used to read the live `tone` when its plan was built and
+`session.tone` in review. They differ only if the curve is changed in the instant between the
+shutter press and the camera accepting the settings. Now both read `session.tone`.
+
 ## Left, and why
 
-- **`CaptureViewModel` is one object with 12 extension files and ~25 stored properties that are
-  internal only because Swift's `private` is file-scoped.** The fix is per-feature state structs
-  (`MeterState`, `HeatState`, `ReviewState`…) in the pattern `SkyMeasurement` already uses. It is
-  the largest remaining debt and I did not start it: it touches every capture path and cannot be
-  checked without a phone.
-- **`CaptureViewModel.swift` (498 lines) and `CaptureEngine.swift` (500) sit on the lint limit.**
-  `start()` is 80 lines doing five jobs (writer, analytics, plan, sky, screen). Splitting it means
-  moving code across files first; same reason as above.
-- **Median / MAD written four times in StackKit and SkyMeter.** Two conventions (upper median vs
-  mean of the middle two) and two element types; a shared helper saves under 15 lines and risks
-  changing a threshold by one sample.
+- **`CaptureViewModel` still has ~20 stored properties that are internal only because Swift's
+  `private` is file-scoped.** The second pass took the six `session…` ones (`SessionFacts`).
+  Next in the same pattern: review state (`reviewTone`, `reviewVideoURL`, `reviewEncoderFailures`,
+  `reviewResult`), the meter (`meterTask`, `framingExposure`, `isDaylight`) and recovery
+  (`recoveredClips`, `recoveryAnswered`). Views bind to several of them, so each is a view change
+  too.
+- **Median with the mean-of-two-middles convention** stays in two places (`LuckySelector`,
+  `SkyMeter.median`): they differ on empty input (trap vs NaN). `FocusMetric` and `StackQuality`
+  keep a one-line upper median.
 - **`clamped(to:)` declared three times** (SkyKit public, app internal, StackKit private). StackKit
   and SkyKit share no base module, so two copies is the floor; the app's copy exists because not
   every app file imports SkyKit.
-- **"Conditions at a moment" built three times in SkyKit** (`plan`, `bestTimeTonight`,
-  `ShowerForecast`). About 10 lines to save.
 - **`ProPaywallView` and the Pro section of `ManualControlsView`** look alike and are not the same:
   different layouts, different follow-up (dismiss vs "No Pro purchase on this Apple Account").
 - **Views calling services directly** (`ManualControlsView` reads `CrashDiagnostics`, `ShowerAlerts`,
@@ -130,7 +153,7 @@ first gave three nits (fixed in `d68019f`); the second repeated two bugs that pr
 
 ## Risks for whoever merges
 
-1. **Nothing here ran on a phone.** The Metal path is covered by `MetalStackTests` on the
+1. **Nothing here was shot on a phone** (it launches on one, see "Second pass"). The Metal path is covered by `MetalStackTests` on the
    simulator; the camera, the mode switching and the review flow were checked by build, lint and
    reading. Before a release: one still, one Moon shot (enter, shoot, leave: the lens, ISO and
    curve must come back), one short time-lapse, one autofocus sweep, on a device.
@@ -150,12 +173,12 @@ first gave three nits (fixed in `d68019f`); the second repeated two bugs that pr
    `LocalizedStringKey` parameter instead of a literal. Same keys at runtime; if Xcode's
    extraction marks anything stale on the next build, that is why.
 6. **Git flow**: CLAUDE.md says work on main; this is a branch because the run was told to stay
-   off main. 18 commits, fast-forwardable from `1c0a72b`.
+   off main. 23 commits, fast-forwardable from `1c0a72b`.
 
 ## Left on disk
 
 The irreversible-command guard refuses recursive deletes in this session, so the build
-directories I created in the worktree are still there, all gitignored, about 1.4 GB:
+directories I created in the worktree are still there, all gitignored, about 1.7 GB with `build` (283 MB, the device build):
 `build-sim` (562 MB), `build-test` (637 MB), `.build` (210 MB). From the worktree root:
 `make clean`, or delete those three directories by hand. periphery also left a 1.5 GB cache at
 `~/Library/Caches/com.github.peripheryapp` (outside the worktree, not touched). The simulator
