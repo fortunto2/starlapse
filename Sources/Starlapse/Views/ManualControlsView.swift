@@ -202,7 +202,7 @@ struct ManualControlsView: View {
                 label: "Light per frame",
                 value: Binding(
                     get: { model.timelapse.lightPerFrame },
-                    set: { model.timelapse.lightPerFrame = $0; model.mode = .timelapse(model.timelapse) }
+                    set: { model.setTimelapse(\.lightPerFrame, to: $0) }
                 ),
                 range: 1...60,
                 format: { String(format: "%.0f s", $0) },
@@ -213,7 +213,7 @@ struct ManualControlsView: View {
                 label: "Interval",
                 value: Binding(
                     get: { model.timelapse.interval },
-                    set: { model.timelapse.interval = $0; model.mode = .timelapse(model.timelapse) }
+                    set: { model.setTimelapse(\.interval, to: $0) }
                 ),
                 range: 2...300,
                 format: { $0 >= 60 ? String(format: "%.1f min", $0 / 60) : String(format: "%.0f s", $0) },
@@ -224,7 +224,7 @@ struct ManualControlsView: View {
                 label: "Shoot for",
                 value: Binding(
                     get: { model.timelapse.totalDuration },
-                    set: { model.timelapse.totalDuration = $0; model.mode = .timelapse(model.timelapse) }
+                    set: { model.setTimelapse(\.totalDuration, to: $0) }
                 ),
                 range: 300...(6 * 3600),
                 format: { String(format: "%.1f h", $0 / 3600) },

@@ -132,13 +132,13 @@ struct CaptureView: View {
         guard UITestFlags.stubSky else { return }
 
         if UITestFlags.mode == "detector" {
-            model.mode = .detector(model.detectorSettings)
+            model.select(.detector)
         }
         if UITestFlags.hidesOverlay {
             showsOverlay = false
         }
         if UITestFlags.mode == "moon" {
-            model.enterMoonMode()
+            model.select(.moon)
         }
         if UITestFlags.panel == "controls" {
             showsControls = true
@@ -416,19 +416,16 @@ extension CaptureView {
         VStack(spacing: 4) {
             HStack(spacing: 6) {
                 modeButton("Exposure", isOn: !model.mode.isTimelapse && !model.mode.isDetector && !model.isMoonMode) {
-                    model.leaveMoonMode()
-                    model.mode = .still
+                    model.select(.exposure)
                 }
                 modeButton("Moon", isOn: model.isMoonMode) {
-                    model.enterMoonMode()
+                    model.select(.moon)
                 }
                 modeButton("Time-lapse", isOn: model.mode.isTimelapse) {
-                    model.leaveMoonMode()
-                    model.mode = .timelapse(model.timelapse)
+                    model.select(.timelapse)
                 }
                 modeButton("Detector", isOn: model.mode.isDetector) {
-                    model.leaveMoonMode()
-                    model.mode = .detector(model.detectorSettings)
+                    model.select(.detector)
                 }
             }
             Text(model.isMoonMode ? model.settings.stackMode.explanation : model.mode.explanation)

@@ -31,10 +31,7 @@ extension ManualControlsView {
 
             Toggle(isOn: Binding(
                 get: { model.mode.isTimelapse },
-                set: {
-                    if $0 { model.leaveMoonMode() }
-                    model.mode = $0 ? .timelapse(model.timelapse) : .still
-                }
+                set: { model.select($0 ? .timelapse : .exposure) }
             )) {
                 Text("Time-lapse")
                     .font(NightTheme.mono(12))
