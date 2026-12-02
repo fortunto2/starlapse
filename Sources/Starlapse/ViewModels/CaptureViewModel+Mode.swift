@@ -15,6 +15,8 @@ extension CaptureViewModel {
         case exposure, moon, timelapse, detector
     }
 
+    /// Every night choice leaves the Moon first, including ones reached with the Moon
+    /// already off, where leaving is a no-op.
     func select(_ choice: ModeChoice) {
         switch choice {
         case .moon:
