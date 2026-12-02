@@ -117,6 +117,18 @@ re-evaluates readers of any session field (at most three changes per session).
 `session.tone` in review. They differ only if the curve is changed in the instant between the
 shutter press and the camera accepting the settings. Now both read `session.tone`.
 
+## Finish protocol: not merged
+
+The protocol said to merge only if every check is green. On the final commit (`f47fac3`, which
+adds the pitfalls to CLAUDE.md): `swift test` green (138), SwiftLint 0, device build succeeded,
+app tests 87 green and **2 red**: `ProAccessTests` (StoreKit timeout) and
+`TimelapseRecoveryTests` (simulator encoder). Both are red on main in the same way, so the branch
+adds no failure, but "anything red" is the stated bar and nobody has pressed the shutter on the
+installed build. main has not moved since `1c0a72b`, so there was nothing to rebase onto.
+
+To merge as it stands (one commit on main, the report left out):
+`git checkout main && git merge --squash fortunto2/refactor-starlapse && git reset -q HEAD _work && git commit`
+
 ## Left, and why
 
 - **`CaptureViewModel` still has ~20 stored properties that are internal only because Swift's
