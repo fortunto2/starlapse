@@ -50,19 +50,26 @@ takes 11 minutes to print its 8 lines. I ran the tests through a wrapper that st
 | `9d21b57` nightChip | One view modifier for the mode row and the light presets. | Same 10-line style twice, differing by height. |
 | `e15b68e` Attitude aim | `AttitudeProvider.aim(m31:m32:m33:)` static, with `AttitudeAimTests`. | The sign conventions that place the whole overlay had no test. |
 
-New tests: `SessionOutcomeTests` (2), `AimGuidanceTests` (4), `AttitudeAimTests` (4).
+| `799546c`, `d68019f` | Compile fix for `199d9ab`; first review's three nits. | See "Checks after". |
+| `90d3d5e` Simplify pass | `selectStack(_:)`: the stack picker in the controls sheet goes through the view model too, so no view calls `leaveMoonMode()` itself. One unused import dropped. | `/simplify`, done as one pass. |
+| `9f28368` Second review | `SkyMeterTests.solvesFromAFrame` for `PlateMatch.solve(frame:)`; `select`'s rule stated in its comment. | The new entry point had no test. |
+| `0f94625` Two bugs from review | `FrameAccumulator.add` returns whether the GPU took the frame; `StackEngine.stack(_:transform:plan:)` counts a refused frame as rejected and does not advance the segment. `ReviewView`'s loop is an `onReceive` on the view instead of an observer that was never removed. | Both were on main before this branch and both were flagged by two reviews. **These are behaviour changes, not refactoring.** |
 
-## Checks after (on `d68019f`)
+New tests: `SessionOutcomeTests` (2), `AimGuidanceTests` (4), `AttitudeAimTests` (4),
+`MetalStackTests.refusedFrameIsNotCounted`, `SkyMeterTests.solvesFromAFrame`.
+
+## Checks after (final, on `0f94625`)
 
 | Check | Before | After |
 |---|---|---|
-| `swift test` | green | green: 135 tests in 20 suites |
+| `swift test` | green | green: 136 tests in 20 suites |
 | `swiftlint` | 0 violations, 153 files | 0 violations, 159 files |
 | Simulator build | BUILD SUCCEEDED | BUILD SUCCEEDED (as part of the test run) |
-| App tests, simulator | red: `ProAccessTests` (StoreKit timeout), `TimelapseRecoveryTests` | red: `TimelapseRecoveryTests` only, same 3 expectations; 88 tests in 18 suites, 10 of them new |
+| App tests, simulator | red: `ProAccessTests` (StoreKit timeout), `TimelapseRecoveryTests` | the same two red, 87 others green in 18 suites, 11 of them new |
 
-`ProAccessTests` passed in the last two runs and timed out in the first two. Nothing on this
-branch touches StoreKit; it is the simulator's store being flaky, not a fix. The baseline run
+`ProAccessTests` timed out in three of five runs and passed in two, on code that never touches
+StoreKit: the simulator's store is flaky (`Error updating Storefront` in the log). The final run
+was one of the three. The baseline run
 printed "27 tests in 7 suites" because xcodebuild ran the suites in parallel shards and the
 Makefile's `tail -8` kept one shard's summary; the later runs had parallel testing off.
 
@@ -73,8 +80,15 @@ one and compiled together. That build found one error (`ShowerActivity` is neste
 `SkyDirector`), fixed in `799546c`. So **`199d9ab` through `e15b68e` do not compile on their own;
 `799546c` and later do.** Squash `199d9ab` with `799546c` if bisecting matters.
 
-`/code-review high` on `main...HEAD`: no correctness findings, three nits, fixed in `d68019f`.
-One pre-existing finding left alone, see below.
+`/code-review high` ran twice on `main...HEAD`. Neither found a regression from the diff. The
+first gave three nits (fixed in `d68019f`); the second repeated two bugs that predate the branch
+(fixed in `0f94625`) and asked for a test (`9f28368`). Two of its findings were not applied:
+
+- **Squash `199d9ab`…`799546c`.** The branch is pushed, so that is a force-push, which this
+  session may not do. A squash merge gives the same result.
+- **Drop `_work/refactor-report.md` from the tree.** The run was told to commit it. It describes
+  a branch, so delete it in the merge commit; the same content is in the brain inbox note
+  "Starlapse refactor branch fortunto2/refactor-starlapse".
 
 ## Left, and why
 
@@ -108,9 +122,6 @@ One pre-existing finding left alone, see below.
 
 ## Found, not fixed
 
-- `ReviewView.videoPlayer` adds a block-based `NotificationCenter` observer for
-  `AVPlayerItemDidPlayToEndTime` on every `onAppear` and never removes it. Each reviewed
-  time-lapse leaves an observer and its `AVPlayer` alive until the app quits.
 - `SkyEvents.moonPhases` and `ShowerForecast.nextNewMoon` find the new Moon by two different
   searches (hourly local minimum vs 3-hour steps over 35 days). "Darkest night" in the events
   sheet and "NEW in…" on the overlay can disagree by a day.
@@ -129,27 +140,23 @@ One pre-existing finding left alone, see below.
 3. **Time-lapse toggle in the controls sheet**: switching it off now goes through
    `select(.exposure)`, which calls `leaveMoonMode()`. The old setter did not. Unreachable today,
    because turning time-lapse on already leaves the Moon, so the toggle is never on in Moon mode.
-4. **`FrameAccumulator.resolve()`** releases its display texture when Metal has no command buffer.
-   The only intended behaviour change in the pipeline.
+4. **Three behaviour changes in the pipeline and review, all on failure or teardown paths.**
+   `FrameAccumulator.resolve()` releases its display texture when Metal has no command buffer.
+   A frame whose decode or compute pass fails is now counted as rejected instead of stacked
+   (`0f94625`); in Moon mode that also counts toward the `moonAttempts` cap that ends a session.
+   The review player's loop is delivered by `onReceive`, so it stops with the view; check that a
+   time-lapse still loops in review on a device.
 5. **String catalog**: "PRO" and "›" in `StatusPanels` now reach `Text` through a
    `LocalizedStringKey` parameter instead of a literal. Same keys at runtime; if Xcode's
    extraction marks anything stale on the next build, that is why.
 6. **Git flow**: CLAUDE.md says work on main; this is a branch because the run was told to stay
-   off main. Fast-forwardable from `1c0a72b`.
-
-## Pre-existing, seen during review, not changed
-
-`FrameAccumulator.add` counts a frame even when its compute pass could not run (no command buffer,
-or `decode` returned nil): `frameCount` goes up, and on the first frame of a segment the
-accumulator still holds the previous segment's pixels. Same before this branch. `run` now returns
-a Bool, so the fix is three lines, but it changes what a session does under GPU pressure and
-belongs in its own commit with a device behind it.
+   off main. 18 commits, fast-forwardable from `1c0a72b`.
 
 ## Left on disk
 
 The irreversible-command guard refuses recursive deletes in this session, so the build
-directories I created in the worktree are still there, all gitignored, about 1.3 GB:
-`build-sim` (562 MB), `build-test` (536 MB), `.build` (210 MB). From the worktree root:
+directories I created in the worktree are still there, all gitignored, about 1.4 GB:
+`build-sim` (562 MB), `build-test` (637 MB), `.build` (210 MB). From the worktree root:
 `make clean`, or delete those three directories by hand. periphery also left a 1.5 GB cache at
 `~/Library/Caches/com.github.peripheryapp` (outside the worktree, not touched). The simulator
 device created for the tests is deleted.
