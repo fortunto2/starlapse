@@ -122,10 +122,9 @@ public enum DarkFrame {
     public static func hotPixelMap(_ dark: [Float], kappa: Float = 6) -> [Float] {
         let sorted = dark.filter { !$0.isNaN }.sorted()
         guard !sorted.isEmpty else { return dark }
-        let median = sorted[sorted.count / 2]
-        let deviations = sorted.map { abs($0 - median) }.sorted()
+        let (median, mad) = RobustStatistics.medianAndMAD(sorted: sorted)
         // MAD → σ for Gaussian noise; floored so a noiseless dark still flags real outliers.
-        let sigma = max(1.4826 * deviations[deviations.count / 2], 1e-4)
+        let sigma = max(1.4826 * mad, 1e-4)
         return dark.map { $0 - median > kappa * sigma ? $0 - median : 0 }
     }
 

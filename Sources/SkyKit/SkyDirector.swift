@@ -145,21 +145,38 @@ public enum SkyDirector {
         }
     }
 
+    // MARK: - Conditions at a moment
+
+    /// Sun, Moon and twilight for one place and instant, built in one spot so the plan, the
+    /// best-time scan and the shower forecast cannot drift apart.
+    ///
+    /// Shower rates read only twilight and the Moon, never `darkness`, so their scans pass
+    /// `scoreDarkness: false` and get the placeholder 1. A caller that already has the
+    /// twilight phase (the forecast checks it before doing anything else) hands it in.
+    static func conditions(
+        at location: GeographicCoordinates,
+        date: Date,
+        twilight knownTwilight: SolarSystem.TwilightPhase? = nil,
+        scoreDarkness: Bool = true
+    ) -> Conditions {
+        let moon = SolarSystem.moonState(jd: AstroTime.julianDate(from: date))
+        let moonPosition = moon.position.horizontal(at: location, date: date)
+        let twilight = knownTwilight ?? SolarSystem.twilightPhase(at: location, date: date)
+        return Conditions(
+            twilight: twilight,
+            moon: moon,
+            moonPosition: moonPosition,
+            darkness: scoreDarkness
+                ? darknessScore(twilight: twilight, moon: moon, moonPosition: moonPosition) : 1
+        )
+    }
+
     // MARK: - Entry point
 
     /// Everything the capture screen needs for one moment in time.
     public static func plan(at location: GeographicCoordinates, date: Date) -> Plan {
         let jd = AstroTime.julianDate(from: date)
-        let moon = SolarSystem.moonState(jd: jd)
-        let moonPosition = moon.position.horizontal(at: location, date: date)
-        let twilight = SolarSystem.twilightPhase(at: location, date: date)
-
-        let conditions = Conditions(
-            twilight: twilight,
-            moon: moon,
-            moonPosition: moonPosition,
-            darkness: darknessScore(twilight: twilight, moon: moon, moonPosition: moonPosition)
-        )
+        let conditions = conditions(at: location, date: date)
 
         let showers = MeteorShower.active(on: date)
             .map { shower in
@@ -331,14 +348,7 @@ public enum SkyDirector {
 
         for step in 0...steps {
             let moment = date.addingTimeInterval(Double(step) * 600)
-            let jd = AstroTime.julianDate(from: moment)
-            let moon = SolarSystem.moonState(jd: jd)
-            let conditions = Conditions(
-                twilight: SolarSystem.twilightPhase(at: location, date: moment),
-                moon: moon,
-                moonPosition: moon.position.horizontal(at: location, date: moment),
-                darkness: 1
-            )
+            let conditions = conditions(at: location, date: moment, scoreDarkness: false)
             let radiant = shower.radiant.horizontal(at: location, date: moment)
             let rate = expectedRate(
                 shower: shower,
