@@ -40,6 +40,15 @@ extension CaptureViewModel {
         settings.stackMode = stackMode
     }
 
+    /// The detector's settings ride inside the mode; outside a watch they are the defaults.
+    var detectorSettings: DetectorSettings {
+        get {
+            if case .detector(let settings) = mode { return settings }
+            return .default
+        }
+        set { mode = .detector(newValue) }
+    }
+
     /// Change one time-lapse setting. The running mode carries its own copy of the
     /// settings, so an edit has to be pushed into it or the session starts on the old one.
     func setTimelapse<Value>(_ keyPath: WritableKeyPath<TimelapseSettings, Value>, to value: Value) {

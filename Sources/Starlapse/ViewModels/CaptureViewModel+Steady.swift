@@ -14,7 +14,7 @@ extension CaptureViewModel {
     /// the user dialled in.
     var activeSettings: CaptureSettings {
         guard state.isCapturing else { return settings.forFraming(capabilities, metered: framingExposure) }
-        if sessionIsDayPhoto { return dayPhotoSettings }
+        if session.isDayPhoto { return dayPhotoSettings }
         // Watching needs short frames at a usable rate — an exposure long enough for a deep
         // stack would smear the meteor into the background and give three frames a second.
         if case .detector(let detector) = mode {
@@ -29,7 +29,7 @@ extension CaptureViewModel {
     /// length a person can hold. Everything else (tripod, time-lapse, Moon, day) is untouched.
     func handheldAdapted(_ settings: CaptureSettings) -> CaptureSettings {
         guard case .still = mode, settings.stackMode.alignsStars else { return settings }
-        let exposure = Steadiness.handheldExposure(rate: sessionHoldRate, longest: settings.frameExposure)
+        let exposure = Steadiness.handheldExposure(rate: session.holdRate, longest: settings.frameExposure)
         guard exposure < settings.frameExposure else { return settings }
         var adapted = settings
         adapted.iso = Steadiness.compensatedISO(

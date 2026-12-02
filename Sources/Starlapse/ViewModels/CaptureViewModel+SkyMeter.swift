@@ -73,6 +73,22 @@ extension CaptureViewModel {
 
     // MARK: - Meteors
 
+    struct RecordedEvent: Identifiable, Sendable {
+        let id = UUID()
+        let url: URL
+        let date: Date
+        let isStreak: Bool
+        let angle: Double
+        /// On the sky, when the camera's pointing was solved from its stars.
+        let meteor: MeteorObservation?
+    }
+
+    /// Throw away every clip the detector caught that was not saved.
+    func clearEvents() {
+        ScratchStore.remove(events.map(\.url))
+        events = []
+    }
+
     func recordEvent(url: URL, event: Transient, frame: LumaImage.Size) {
         // A flash is not a meteor: only streaks have a direction to place on the sky.
         let pointing = event.isStreak ? sky.detectorPointing : nil

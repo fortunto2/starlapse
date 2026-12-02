@@ -63,13 +63,13 @@ extension CaptureViewModel {
 
     private func track(_ outcome: SessionOutcome, why: String? = nil) {
         var props = ["mode": mode.analyticsName, "outcome": outcome.rawValue, "heat": sessionHeatName]
-        if stoppedForHeat { props["stopped"] = "hot" }
+        if session.stoppedForHeat { props["stopped"] = "hot" }
         if let why { props["why"] = why }
         Analytics.track(
             "capture_finished",
             props: props,
             metrics: [
-                "minutes": (Date().timeIntervalSince(sessionStartedAt) / 60).rounded(),
+                "minutes": (Date().timeIntervalSince(session.startedAt) / 60).rounded(),
                 "frames": Double(progress.framesStacked),
                 "segments": Double(progress.segmentsCompleted),
                 "encoder_failures": Double(reviewEncoderFailures),
