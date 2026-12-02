@@ -90,6 +90,19 @@ public struct PlateMatch: Sendable {
             .sorted { $0.star.magnitude < $1.star.magnitude }
     }
 
+    /// Find the stars in one luminance frame and solve on them: what the live overlay and
+    /// the detector both do with a quarter-size frame every few seconds.
+    public static func solve(
+        frame: LumaImage, pointing: CameraPointing, moment: SkyMoment, options: Options = Options()
+    ) -> PlateMatch? {
+        let stars = StarDetector(threshold: 5, maxStars: 150)
+            .detect(in: frame.pixels, width: frame.width, height: frame.height)
+        return solve(
+            detected: stars, pointing: pointing, moment: moment,
+            width: frame.width, height: frame.height, options: options
+        )
+    }
+
     public static func solve(
         detected: [StarPoint], pointing: CameraPointing, moment: SkyMoment,
         width: Int, height: Int, options: Options = Options()

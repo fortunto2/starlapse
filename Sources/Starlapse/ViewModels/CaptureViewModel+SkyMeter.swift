@@ -102,11 +102,7 @@ extension CaptureViewModel {
                     )
                     let moment = SkyMoment(location: start.location, date: Date())
                     let solved = await Task.detached(priority: .utility) {
-                        let stars = StarDetector(threshold: 5, maxStars: 150)
-                            .detect(in: frame.pixels, width: frame.width, height: frame.height)
-                        return PlateMatch.solve(
-                            detected: stars, pointing: guess, moment: moment, width: frame.width, height: frame.height
-                        )
+                        PlateMatch.solve(frame: frame, pointing: guess, moment: moment)
                     }.value
                     if let solved, solved.isTrustworthy { sky.detectorPointing = solved.pointing }
                 }
