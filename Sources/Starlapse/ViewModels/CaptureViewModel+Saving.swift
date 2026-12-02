@@ -22,12 +22,22 @@ extension CaptureViewModel {
         }
     }
 
+    /// Photos access, or the refusal said on screen. A save that belongs to the open review
+    /// also leaves its `save_failed` row; rescuing an earlier night's clips does not.
+    private func libraryAccess(reporting: Bool = true) async -> Bool {
+        if await PhotoLibraryWriter.requestAccess() { return true }
+        lastSavedMessage = PhotoLibraryWriter.WriteError.accessDenied.localizedDescription
+        if reporting { reportReviewEnded(.saveFailed, why: "denied") }
+        return false
+    }
+
+    private func saveFailed(_ error: Error) {
+        lastSavedMessage = String(format: String(localized: "Save failed: %@"), error.localizedDescription)
+        reportReviewEnded(.saveFailed, why: "error")
+    }
+
     func save(image rendered: RenderedImage) async {
-        guard await PhotoLibraryWriter.requestAccess() else {
-            lastSavedMessage = PhotoLibraryWriter.WriteError.accessDenied.localizedDescription
-            reportReviewEnded(.saveFailed, why: "denied")
-            return
-        }
+        guard await libraryAccess() else { return }
         let credited = Watermark.applies(isPro: entitlements.isPro)
         do {
             try await PhotoLibraryWriter.write(credited ? Watermark.stamped(rendered) : rendered)
@@ -44,17 +54,12 @@ extension CaptureViewModel {
             // dataset upload over a field's one bar of signal finishes.
             Task { await contribute(rendered) }
         } catch {
-            lastSavedMessage = String(format: String(localized: "Save failed: %@"), error.localizedDescription)
-            reportReviewEnded(.saveFailed, why: "error")
+            saveFailed(error)
         }
     }
 
     func save(videoAt url: URL) async {
-        guard await PhotoLibraryWriter.requestAccess() else {
-            lastSavedMessage = PhotoLibraryWriter.WriteError.accessDenied.localizedDescription
-            reportReviewEnded(.saveFailed, why: "denied")
-            return
-        }
+        guard await libraryAccess() else { return }
         do {
             try await PhotoLibraryWriter.write(videoAt: url)
             reviewResult = .saved
@@ -73,8 +78,7 @@ extension CaptureViewModel {
             )
             await remindersAfterSave(ratingPromptShown: RatingPrompt.saved())
         } catch {
-            lastSavedMessage = String(format: String(localized: "Save failed: %@"), error.localizedDescription)
-            reportReviewEnded(.saveFailed, why: "error")
+            saveFailed(error)
         }
     }
 
@@ -88,10 +92,7 @@ extension CaptureViewModel {
     func saveRecoveredClips() async {
         // Answered: the alert must not come back while this runs, or on a refusal below.
         recoveryAnswered = true
-        guard await PhotoLibraryWriter.requestAccess() else {
-            lastSavedMessage = PhotoLibraryWriter.WriteError.accessDenied.localizedDescription
-            return
-        }
+        guard await libraryAccess(reporting: false) else { return }
         var saved = 0
         for url in recoveredClips {
             do {
@@ -123,11 +124,7 @@ extension CaptureViewModel {
     }
 
     func saveAllEvents() async {
-        guard await PhotoLibraryWriter.requestAccess() else {
-            lastSavedMessage = PhotoLibraryWriter.WriteError.accessDenied.localizedDescription
-            reportReviewEnded(.saveFailed, why: "denied")
-            return
-        }
+        guard await libraryAccess() else { return }
         let saved = await PhotoLibraryWriter.write(videosAt: events.map(\.url))
         lastSavedMessage = saved == events.count
             ? String(format: String(localized: "Saved %d clips to Photos."), saved)
