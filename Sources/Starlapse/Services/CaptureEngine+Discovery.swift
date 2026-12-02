@@ -15,7 +15,7 @@ extension CaptureEngine {
     /// Read what the hardware offers instead of assuming a model.
     static func discoverCapabilities() -> CameraCapabilities {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
+        if UITestFlags.stubSky {
             return CameraCapabilities(
                 lenses: [
                     LensOption(deviceType: .builtInUltraWideCamera, displayName: "Ultra Wide",

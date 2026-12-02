@@ -38,7 +38,7 @@ final class SkyWatcher: @unchecked Sendable {
     private let settings: DetectorSettings
     private let detector = TransientDetector()
     private let ring: FrameRingBuffer
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "watch")
+    private let logger = Logger.starlapse("watch")
 
     private var state = State.armed
     private var previousLuminance: [Float]?

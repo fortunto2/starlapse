@@ -20,7 +20,7 @@ final class AttitudeProvider: NSObject {
 
     private let motion = CMMotionManager()
     private let locationManager = CLLocationManager()
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "attitude")
+    private let logger = Logger.starlapse("attitude")
 
     /// The reference frame the sensor fusion is running in, once a sample has arrived.
     private(set) var referenceFrame: CMAttitudeReferenceFrame?
@@ -84,15 +84,12 @@ final class AttitudeProvider: NSObject {
         // Screenshot mode: the Simulator has no GPS and no magnetometer, so the sky overlay
         // would be empty and a permission dialog would sit over the shot. Stand in for both.
         // The positions are still computed for real — this only supplies where and which way.
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
+        if UITestFlags.stubSky {
             location = GeographicCoordinates(latitude: 28.754, longitude: -17.885)
             // UITEST_AIM=az,alt points the phone elsewhere: 235,30 looks into the galactic
             // core on the screenshot night.
-            let parts = (ProcessInfo.processInfo.environment["UITEST_AIM"] ?? "")
-                .split(separator: ",").compactMap { Double($0) }
-            aim = parts.count == 2
-                ? HorizontalCoordinates(azimuth: parts[0], altitude: parts[1])
-                : HorizontalCoordinates(azimuth: 96, altitude: 44)
+            let aimed = UITestFlags.aim ?? (azimuth: 96, altitude: 44)
+            aim = HorizontalCoordinates(azimuth: aimed.azimuth, altitude: aimed.altitude)
             isHeadingAvailable = true
             return
         }

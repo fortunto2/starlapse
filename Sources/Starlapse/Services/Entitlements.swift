@@ -26,7 +26,7 @@ final class Entitlements {
     init() {
         #if DEBUG
         // Screenshots and the simulator: no store, so the entitlement is stood in for.
-        if ProcessInfo.processInfo.environment["UITEST_PRO"] == "1" { isPro = true }
+        if UITestFlags.pro { isPro = true }
         #endif
     }
 

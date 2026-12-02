@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 @MainActor
 enum SkyDataset {
 
-    nonisolated static let logger = Logger(subsystem: "co.superduperai.starlapse", category: "dataset")
+    nonisolated static let logger = Logger.starlapse("dataset")
 
     static let endpoint = URL(string: "https://api.starlapse.app")
     static let enabledKey = "skyDataset"

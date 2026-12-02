@@ -158,7 +158,7 @@ final class CaptureViewModel {
     /// A lens switch in flight. A session must not start under one: its end put the engine
     /// back on framing over the session (0 / 0 frames, and Stop did nothing).
     private var lensSwitch: Task<Void, Never>?
-    let logger = Logger(subsystem: "co.superduperai.starlapse", category: "session")
+    let logger = Logger.starlapse("session")
 
     init() {
         let capabilities = CaptureEngine.discoverCapabilities()

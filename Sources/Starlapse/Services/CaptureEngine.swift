@@ -15,7 +15,7 @@ final class CaptureEngine: @unchecked Sendable {
     private var queue: DispatchQueue { captureQueue.dispatch }
     private let session = AVCaptureSession()
     private let output = AVCaptureVideoDataOutput()
-    private let logger = Logger(subsystem: "co.superduperai.starlapse", category: "capture")
+    private let logger = Logger.starlapse("capture")
 
     private var device: AVCaptureDevice?
     /// The format the session picked for itself at commit — the one it is known to start on.
@@ -54,7 +54,7 @@ final class CaptureEngine: @unchecked Sendable {
     static func requestAuthorization() async -> Bool {
         #if DEBUG
         // The Simulator has no camera to authorise, and the stub sky does not need one.
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" { return true }
+        if UITestFlags.stubSky { return true }
         #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: return true
@@ -93,7 +93,7 @@ final class CaptureEngine: @unchecked Sendable {
     /// at `startRunning` — see `startOnQueue()` for that net.
     private func configure(lens: LensOption, preference: FormatPreference) throws {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" { return }
+        if UITestFlags.stubSky { return }
         #endif
         guard let device = AVCaptureDevice.default(lens.deviceType, for: .video, position: .back) else {
             throw CameraError.noCameraAvailable
@@ -287,11 +287,11 @@ final class CaptureEngine: @unchecked Sendable {
 
     private func applyOnQueue(_ settings: CaptureSettings) throws {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
-            if ProcessInfo.processInfo.environment["UITEST_MOON"] == "1" {
+        if UITestFlags.stubSky {
+            if UITestFlags.moon {
                 stubSky?.moonLight = settings.frameExposure * Double(settings.iso)
             }
-            if ProcessInfo.processInfo.environment["UITEST_DAY"] == "1" {
+            if UITestFlags.day {
                 stubSky?.dayLight = settings.frameExposure * Double(settings.iso)
             }
             return
@@ -409,7 +409,7 @@ final class CaptureEngine: @unchecked Sendable {
         // pipeline a synthesised sky — see StubSkySource. DEBUG only, opt-in by env var,
         // and it goes through exactly the same code path a real frame would.
         #if DEBUG
-        if ProcessInfo.processInfo.environment["UITEST_SKY"] == "1" {
+        if UITestFlags.stubSky {
             startStubSky()
             return false
         }
@@ -473,11 +473,11 @@ extension CaptureEngine {
     #if DEBUG
     fileprivate func startStubSky() {
         let source = StubSkySource()
-        if ProcessInfo.processInfo.environment["UITEST_MOON"] == "1" {
+        if UITestFlags.moon {
             // Moon mode's opening guess, 1/1000 s at the stub's base ISO, until it meters.
             source.moonLight = 55.0 / 1000
         }
-        if ProcessInfo.processInfo.environment["UITEST_DAY"] == "1" {
+        if UITestFlags.day {
             // The night framing in daylight: 1/8 s at the top ISO, a white screen.
             source.dayLight = 0.125 * 12288
         }

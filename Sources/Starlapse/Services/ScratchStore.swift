@@ -10,7 +10,7 @@ import os
 /// in Settings, and it was showing up as tens of megabytes of "Documents & Data".
 enum ScratchStore {
 
-    private static let logger = Logger(subsystem: "co.superduperai.starlapse", category: "scratch")
+    private static let logger = Logger.starlapse("scratch")
     private static let prefix = "starlapse-"
 
     /// Where clips and time-lapses go before they are kept or discarded.

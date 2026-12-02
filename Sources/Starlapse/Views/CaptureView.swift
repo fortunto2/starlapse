@@ -129,27 +129,26 @@ struct CaptureView: View {
     /// Drive the app to a given screen for App Store screenshots. The Simulator cannot be
     /// tapped from the command line, so each shot is reached by launch environment instead.
     private func applyScreenshotHooks() async {
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["UITEST_SKY"] == "1" else { return }
+        guard UITestFlags.stubSky else { return }
 
-        if environment["UITEST_MODE"] == "detector" {
+        if UITestFlags.mode == "detector" {
             model.mode = .detector(model.detectorSettings)
         }
-        if environment["UITEST_OVERLAY"] == "0" {
+        if UITestFlags.hidesOverlay {
             showsOverlay = false
         }
-        if environment["UITEST_MODE"] == "moon" {
+        if UITestFlags.mode == "moon" {
             model.enterMoonMode()
         }
-        if environment["UITEST_PANEL"] == "controls" {
+        if UITestFlags.panel == "controls" {
             showsControls = true
         }
-        if environment["UITEST_PANEL"] == "paywall" {
+        if UITestFlags.panel == "paywall" {
             model.showsPaywall = true
         }
-        if environment["UITEST_CAPTURE"] == "1" {
+        if UITestFlags.capture {
             // The Moon's meter needs a few frames before the shutter is worth pressing.
-            if model.isMoonMode || environment["UITEST_DAY"] == "1" { try? await Task.sleep(for: .seconds(5)) }
+            if model.isMoonMode || UITestFlags.day { try? await Task.sleep(for: .seconds(5)) }
             await model.start()
         }
     }
