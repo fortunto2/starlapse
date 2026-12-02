@@ -438,17 +438,9 @@ extension CaptureView {
     private func modeButton(_ title: LocalizedStringKey, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(NightTheme.mono(11, weight: isOn ? .bold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(isOn ? Color.black : NightTheme.dim)
-                .frame(maxWidth: .infinity, minHeight: 34)
-                .background(isOn ? NightTheme.primary : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(isOn ? Color.clear : NightTheme.dim.opacity(0.5), lineWidth: 1)
-                )
+                .nightChip(isOn: isOn, minHeight: 34)
         }
     }
 }
