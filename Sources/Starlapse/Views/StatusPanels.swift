@@ -40,32 +40,7 @@ struct StatusPanels: View {
                     .foregroundStyle(NightTheme.secondary)
 
                 if let shower = plan.headlineShower {
-                    if model.showsEvents {
-                        if shower.isWorthShooting {
-                            ReadoutRow(
-                                label: LocalizedStringKey(shower.shower.name),
-                                value: String(format: String(localized: "~%.0f meteors/h"), shower.expectedHourlyRate),
-                                highlighted: true
-                            )
-                        }
-                    } else {
-                        // The event is named for free; where to aim for it is Pro.
-                        Button {
-                            model.showsPaywall = true
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "lock.fill")
-                                Text(String(
-                                    format: String(localized: "%@ TONIGHT · WHERE TO AIM"),
-                                    shower.shower.name.uppercased()
-                                ))
-                                Spacer()
-                                Text("PRO")
-                            }
-                            .font(NightTheme.mono(10, weight: .bold))
-                            .foregroundStyle(NightTheme.accent)
-                        }
-                    }
+                    showerRow(shower)
                 }
 
                 if let next = model.nextEvent {
@@ -112,23 +87,67 @@ struct StatusPanels: View {
 
     /// The season in one line. Free users see which shower and when; the night, hour,
     /// rate and Moon for their latitude are behind the sheet, which is Pro.
+    @ViewBuilder
     private func eventsRow(_ next: ShowerForecast) -> some View {
-        Button {
-            if model.showsEvents {
+        if model.showsEvents {
+            linkRow(icon: "calendar", text: eventsRowText(next), trailing: "›") {
                 model.showsEventsSheet = true
-            } else {
-                model.showsPaywall = true
             }
-        } label: {
+        } else {
+            proRow(eventsRowText(next))
+        }
+    }
+
+    /// Tonight's shower: its rate for Pro, its name and the way to the paywall otherwise.
+    @ViewBuilder
+    private func showerRow(_ shower: ShowerActivity) -> some View {
+        if model.showsEvents {
+            if shower.isWorthShooting {
+                ReadoutRow(
+                    label: LocalizedStringKey(shower.shower.name),
+                    value: String(format: String(localized: "~%.0f meteors/h"), shower.expectedHourlyRate),
+                    highlighted: true
+                )
+            }
+        } else {
+            // The event is named for free; where to aim for it is Pro.
+            proRow(String(format: String(localized: "%@ TONIGHT · WHERE TO AIM"), shower.shower.name.uppercased()))
+        }
+    }
+
+    /// A locked line: what Pro would show here, and a tap away from the paywall.
+    private func proRow(_ text: String) -> some View {
+        linkRow(icon: "lock.fill", text: text, trailing: "PRO") {
+            model.showsPaywall = true
+        }
+    }
+
+    private func linkRow(
+        icon: String, text: String, trailing: LocalizedStringKey, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: model.showsEvents ? "calendar" : "lock.fill")
-                Text(eventsRowText(next))
+                Image(systemName: icon)
+                Text(text)
                 Spacer()
-                Text(model.showsEvents ? "›" : "PRO")
+                Text(trailing)
             }
             .font(NightTheme.mono(10, weight: .bold))
             .foregroundStyle(NightTheme.accent)
         }
+    }
+
+    /// Under every running session: the heat notice, and the one rule of the night.
+    @ViewBuilder
+    private var sessionFooter: some View {
+        if model.isHot {
+            Text("PHONE IS HOT · SCREEN UPDATES SLOWED")
+                .font(NightTheme.mono(10, weight: .bold))
+                .foregroundStyle(NightTheme.accent)
+        }
+        Text("KEEP THE APP OPEN — iOS STOPS THE CAMERA IN THE BACKGROUND")
+            .font(NightTheme.mono(9))
+            .foregroundStyle(NightTheme.dim)
     }
 
     private func eventsRowText(_ next: ShowerForecast) -> String {
@@ -167,14 +186,7 @@ struct StatusPanels: View {
                 )
             }
 
-            if model.isHot {
-                Text("PHONE IS HOT · SCREEN UPDATES SLOWED")
-                    .font(NightTheme.mono(10, weight: .bold))
-                    .foregroundStyle(NightTheme.accent)
-            }
-            Text("KEEP THE APP OPEN — iOS STOPS THE CAMERA IN THE BACKGROUND")
-                .font(NightTheme.mono(9))
-                .foregroundStyle(NightTheme.dim)
+            sessionFooter
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nightPanel()
@@ -241,14 +253,7 @@ struct StatusPanels: View {
                 )
             }
 
-            if model.isHot {
-                Text("PHONE IS HOT · SCREEN UPDATES SLOWED")
-                    .font(NightTheme.mono(10, weight: .bold))
-                    .foregroundStyle(NightTheme.accent)
-            }
-            Text("KEEP THE APP OPEN — iOS STOPS THE CAMERA IN THE BACKGROUND")
-                .font(NightTheme.mono(9))
-                .foregroundStyle(NightTheme.dim)
+            sessionFooter
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nightPanel()
