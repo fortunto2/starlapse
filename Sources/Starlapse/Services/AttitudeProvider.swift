@@ -180,6 +180,22 @@ final class AttitudeProvider: NSObject {
         }
     }
 
+    /// Where the rear camera points, from the third row of the attitude's rotation matrix
+    /// in a north-referenced, Z-vertical frame (x north, y west, z up).
+    ///
+    /// rotationMatrix maps reference → body, so its transpose maps body → reference.
+    /// The camera looks along the body's −z, and rotating (0, 0, −1) by the transpose is
+    /// just the negated third row.
+    nonisolated static func aim(m31: Double, m32: Double, m33: Double) -> HorizontalCoordinates {
+        let north = -m31
+        let east = m32
+        let up = -m33
+        return HorizontalCoordinates(
+            azimuth: atan2(east, north).degrees,
+            altitude: asin(up.clamped(to: -1 ... 1)).degrees
+        )
+    }
+
     /// Convert device attitude into a direction on the sky.
     ///
     /// In the `.xTrueNorthZVertical` frame X points to true north and Z points up, making
@@ -188,17 +204,7 @@ final class AttitudeProvider: NSObject {
     private func update(from motion: CMDeviceMotion) {
         let rotation = motion.attitude.rotationMatrix
 
-        // rotationMatrix maps reference → body, so its transpose maps body → reference.
-        // Rotating (0, 0, −1) by the transpose is just the negated third row.
-        let north = -rotation.m31
-        let west = -rotation.m32
-        let up = -rotation.m33
-
-        let east = -west
-        let azimuth = atan2(east, north).degrees
-        let altitude = asin(up.clamped(to: -1 ... 1)).degrees
-
-        aim = HorizontalCoordinates(azimuth: azimuth, altitude: altitude)
+        aim = Self.aim(m31: rotation.m31, m32: rotation.m32, m33: rotation.m33)
         // World up in the phone's own axes is the third column of reference → body.
         imageRoll = PreviewGeometry.imageRoll(worldUpX: rotation.m13, worldUpY: rotation.m23)
     }
