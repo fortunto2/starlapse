@@ -11,6 +11,9 @@ importers:
       hono:
         specifier: ^4
         version: 4.13.13
+      superduper-site-kit:
+        specifier: git+file:///Users/rustam/startups/shared/superduper-site-kit
+        version: git+file:///Users/rustam/startups/shared/superduper-site-kit#fee319c276ba813cdfc19e6ff744c43d188a94e6
       zod:
         specifier: ^4
         version: 4.6.7
@@ -745,6 +748,15 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
+  superduper-site-kit@git+file:///Users/rustam/startups/shared/superduper-site-kit#fee319c276ba813cdfc19e6ff744c43d188a94e6:
+    resolution: {commit: fee319c276ba813cdfc19e6ff744c43d188a94e6, repo: file:///Users/rustam/startups/shared/superduper-site-kit, type: git}
+    version: 0.1.0
+    peerDependencies:
+      astro: '>=5.0.0'
+    peerDependenciesMeta:
+      astro:
+        optional: true
+
   supports-color@10.2.2:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
@@ -1458,6 +1470,8 @@ snapshots:
   stackback@0.0.2: {}
 
   std-env@4.3.0: {}
+
+  superduper-site-kit@git+file:///Users/rustam/startups/shared/superduper-site-kit#fee319c276ba813cdfc19e6ff744c43d188a94e6: {}
 
   supports-color@10.2.2: {}
 

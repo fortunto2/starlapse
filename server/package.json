@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "hono": "^4",
+    "superduper-site-kit": "git+file:///Users/rustam/startups/shared/superduper-site-kit",
     "zod": "^4"
   },
   "devDependencies": {

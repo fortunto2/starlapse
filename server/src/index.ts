@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { reportError, withErrorReporting } from "superduper-site-kit/errors";
 import { isJpeg, MAX_PHOTO_BYTES, Observation, photoKey, row } from "./observation";
 
 type Env = { DB: D1Database; PHOTOS: R2Bucket };
@@ -65,4 +66,13 @@ app.delete("/v1/contributors/:id", async (c) => {
   return c.json({ rows: result.meta.changes, photos: removed });
 });
 
-export default app;
+// superduper-analytics: a throw lands with its stack (Hono would otherwise turn it into a bare
+// 500), and any other 5xx with its route, at analytics.superduperai.co/dashboard/errors.
+const ERRORS = { source: "starlapse" };
+app.onError((err, c) => {
+  reportError(c.executionCtx, err, { ...ERRORS, route: new URL(c.req.url).pathname });
+  return c.json({ error: "internal" }, 500);
+});
+
+// 500 is already reported with its stack by onError above; this catches the other 5xx.
+export default withErrorReporting({ fetch: (req: Request, env: Env, ctx: ExecutionContext) => app.fetch(req, env, ctx) }, { ...ERRORS, ignore: (status) => status === 500 });
