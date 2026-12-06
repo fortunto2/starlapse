@@ -19,4 +19,7 @@ struct SessionFacts {
     var tone = FrameAccumulator.ToneSettings()
     /// For the session's length in `capture_finished`.
     var startedAt = Date()
+    /// Review opened with something Photos could take. Fixed on entry: a detector's Discard
+    /// clears its clips before the review closes, and must still count as a discard.
+    var reviewHasResult = false
 }

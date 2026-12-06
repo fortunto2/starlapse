@@ -29,6 +29,7 @@ extension CaptureViewModel {
     /// Called once, as a session enters review.
     func reportSessionFinished() {
         reviewResult = nil
+        session.reviewHasResult = canSaveResult
         let outcome = Self.outcome(
             isTimelapse: mode.isTimelapse, hasVideo: reviewVideoURL != nil, progress: progress
         )
@@ -72,11 +73,26 @@ extension CaptureViewModel {
         return progress.segmentsCompleted > 0 ? .noVideo : .empty
     }
 
+    /// Whether review holds anything Photos could take. A session stopped before its first
+    /// frame used to offer "Save to Photos" anyway, and the tap ended in `save_failed{empty}`.
+    nonisolated static func canSave(isDetector: Bool, hasVideo: Bool, framesStacked: Int, clips: Int) -> Bool {
+        isDetector ? clips > 0 : hasVideo || framesStacked > 0
+    }
+
+    var canSaveResult: Bool {
+        Self.canSave(
+            isDetector: mode.isDetector, hasVideo: reviewVideoURL != nil,
+            framesStacked: progress.framesStacked, clips: events.count
+        )
+    }
+
     /// How the review ended when it did not end in Photos. Not a new session: count sessions
     /// by the outcomes above and read these as what became of a `result` or `video`.
     func reportReviewEnded(_ outcome: SessionOutcome, why: String? = nil) {
         // Saved, or a failed save already reported: the dismiss that follows is not a second row.
         if outcome == .discarded, reviewResult != nil { return }
+        // Closing a review with nothing in it discards nothing: `empty` already counted it.
+        if outcome == .discarded, !session.reviewHasResult { return }
         if outcome == .saveFailed { reviewResult = .failed }
         track(outcome, why: why)
     }

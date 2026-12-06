@@ -229,5 +229,6 @@
  "−%.1f stops noise": "ノイズ−%.1f段",
  "Until the first video frame": "最初の動画フレームまで",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "最初の動画フレームの前に停止しました。スタックした%dフレームは写真として残ります：「写真に保存」をタップ。",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "フレームをスタックする前に停止しました。動画1フレームには約%@の撮影が必要です。"
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "フレームをスタックする前に停止しました。動画1フレームには約%@の撮影が必要です。",
+ "NOTHING STACKED": "スタックなし"
 }

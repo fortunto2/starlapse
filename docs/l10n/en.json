@@ -229,5 +229,6 @@
  "−%.1f stops noise": "Sources/Starlapse/Views/ReviewView.swift",
  "Until the first video frame": "Sources/Starlapse/Views/StatusPanels.swift",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "Sources/Starlapse/ViewModels/CaptureViewModel+Outcome.swift",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Sources/Starlapse/ViewModels/CaptureViewModel+Outcome.swift"
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Sources/Starlapse/ViewModels/CaptureViewModel+Outcome.swift",
+ "NOTHING STACKED": "Sources/Starlapse/Views/ReviewView.swift"
 }

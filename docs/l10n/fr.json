@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f IL de bruit",
  "Until the first video frame": "Jusqu'à la première image vidéo",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "Arrêté avant la première image vidéo. Les %d images empilées sont gardées en photo : touchez « Enregistrer dans Photos ».",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Arrêté avant qu'une image soit empilée. Une image vidéo demande environ %@ de prise de vue."
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Arrêté avant qu'une image soit empilée. Une image vidéo demande environ %@ de prise de vue.",
+ "NOTHING STACKED": "RIEN D'EMPILÉ"
 }

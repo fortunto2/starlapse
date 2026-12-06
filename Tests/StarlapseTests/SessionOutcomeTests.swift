@@ -33,4 +33,16 @@ struct SessionOutcomeTests {
         // A clip URL left over from an earlier time-lapse does not make a still a video.
         #expect(outcome(false, true, progress(frames: 1)) == .result)
     }
+
+    @Test("Review offers Save only when Photos would get something")
+    func canSave() {
+        let canSave = CaptureViewModel.canSave(isDetector:hasVideo:framesStacked:clips:)
+        // Stopped before the first frame: the Save that used to end in save_failed{empty}.
+        #expect(!canSave(false, false, 0, 0))
+        // A time-lapse stopped before its first video frame keeps its frames as a photo.
+        #expect(canSave(false, false, 4, 0))
+        #expect(canSave(false, true, 0, 0))
+        #expect(!canSave(true, false, 120, 0))
+        #expect(canSave(true, false, 0, 2))
+    }
 }

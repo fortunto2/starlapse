@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f Blenden Rauschen",
  "Until the first video frame": "Bis zum ersten Videobild",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "Vor dem ersten Videobild gestoppt. Die %d gestackten Bilder bleiben als Foto erhalten: Tippe auf „In Fotos sichern“.",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Gestoppt, bevor ein Bild gestackt wurde. Ein Videobild braucht etwa %@ Aufnahmezeit."
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Gestoppt, bevor ein Bild gestackt wurde. Ein Videobild braucht etwa %@ Aufnahmezeit.",
+ "NOTHING STACKED": "NICHTS GESTACKT"
 }

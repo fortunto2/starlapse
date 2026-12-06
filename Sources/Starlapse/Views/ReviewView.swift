@@ -52,7 +52,7 @@ struct ReviewView: View {
                 }
             }
             Spacer()
-            if !model.mode.isDetector, model.reviewVideoURL == nil {
+            if !model.mode.isDetector, model.reviewVideoURL == nil, model.canSaveResult {
                 developToggle
             }
         }
@@ -98,6 +98,7 @@ struct ReviewView: View {
         if model.session.stoppedForHeat { return String(localized: "STOPPED: THE PHONE GOT TOO HOT") }
         if model.mode.isDetector { return String(localized: "WATCH ENDED") }
         if model.isMoonMode, model.progress.framesStacked == 0 { return String(localized: "NO MOON FOUND") }
+        if !model.canSaveResult { return String(localized: "NOTHING STACKED") }
         return model.reviewVideoURL == nil
             ? String(localized: "STACK COMPLETE")
             : String(localized: "TIME-LAPSE COMPLETE")
@@ -248,7 +249,7 @@ struct ReviewView: View {
                         await model.dismissReview()
                     }
                 } label: {
-                    Text("Discard")
+                    Text(model.canSaveResult ? LocalizedStringKey("Discard") : "Done")
                         .font(NightTheme.mono(13, weight: .semibold))
                         .foregroundStyle(NightTheme.dim)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -258,27 +259,31 @@ struct ReviewView: View {
                         )
                 }
 
-                Button {
-                    Task {
-                        if model.mode.isDetector {
-                            await model.saveAllEvents()
-                        } else {
-                            await model.saveResult()
-                        }
-                        await model.dismissReview()
-                    }
-                } label: {
-                    Text(model.mode.isDetector
-                         ? String(format: String(localized: "Save %d to Photos"), model.events.count)
-                         : String(localized: "Save to Photos"))
-                        .font(NightTheme.mono(13, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(NightTheme.primary)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
+                if model.canSaveResult { saveButton }
             }
         }
         .padding(16)
+    }
+
+    private var saveButton: some View {
+        Button {
+            Task {
+                if model.mode.isDetector {
+                    await model.saveAllEvents()
+                } else {
+                    await model.saveResult()
+                }
+                await model.dismissReview()
+            }
+        } label: {
+            Text(model.mode.isDetector
+                 ? String(format: String(localized: "Save %d to Photos"), model.events.count)
+                 : String(localized: "Save to Photos"))
+                .font(NightTheme.mono(13, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(NightTheme.primary)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
     }
 }

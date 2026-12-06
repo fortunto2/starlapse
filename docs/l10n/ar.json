@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f درجة تشويش",
  "Until the first video frame": "حتى أول إطار في الفيديو",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "توقّف قبل أول إطار في الفيديو. الإطارات المكدّسة وعددها %d محفوظة كصورة: اضغط «حفظ في الصور».",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "توقّف قبل تكديس أي إطار. يحتاج إطار واحد من الفيديو إلى نحو %@ من التصوير."
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "توقّف قبل تكديس أي إطار. يحتاج إطار واحد من الفيديو إلى نحو %@ من التصوير.",
+ "NOTHING STACKED": "لم يُكدَّس شيء"
 }

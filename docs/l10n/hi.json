@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f स्टॉप शोर",
  "Until the first video frame": "पहले वीडियो फ़्रेम तक",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "पहले वीडियो फ़्रेम से पहले रोका गया। स्टैक किए गए %d फ़्रेम फ़ोटो के रूप में रखे गए हैं: “Photos में सहेजें” पर टैप करें।",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "कोई फ़्रेम स्टैक होने से पहले रोका गया। एक वीडियो फ़्रेम के लिए लगभग %@ की शूटिंग चाहिए।"
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "कोई फ़्रेम स्टैक होने से पहले रोका गया। एक वीडियो फ़्रेम के लिए लगभग %@ की शूटिंग चाहिए।",
+ "NOTHING STACKED": "कुछ भी स्टैक नहीं हुआ"
 }

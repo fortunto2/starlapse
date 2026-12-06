@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f stop gürültü",
  "Until the first video frame": "İlk video karesine kadar",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "İlk video karesinden önce durduruldu. Yığılan %d kare fotoğraf olarak saklanır: “Fotoğraflar'a kaydet” düğmesine dokunun.",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Hiç kare yığılmadan durduruldu. Bir video karesi yaklaşık %@ çekim ister."
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Hiç kare yığılmadan durduruldu. Bir video karesi yaklaşık %@ çekim ister.",
+ "NOTHING STACKED": "HİÇBİR KARE YIĞILMADI"
 }

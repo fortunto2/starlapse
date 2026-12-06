@@ -229,5 +229,6 @@
  "−%.1f stops noise": "−%.1f pasos de ruido",
  "Until the first video frame": "Hasta el primer fotograma del vídeo",
  "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "Detenido antes del primer fotograma del vídeo. Los %d fotogramas apilados se guardan como foto: toca «Guardar en Fotos».",
- "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Detenido antes de apilar ningún fotograma. Un fotograma del vídeo necesita unos %@ de captura."
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Detenido antes de apilar ningún fotograma. Un fotograma del vídeo necesita unos %@ de captura.",
+ "NOTHING STACKED": "NADA APILADO"
 }
