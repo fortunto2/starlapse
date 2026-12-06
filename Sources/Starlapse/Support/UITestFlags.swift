@@ -23,9 +23,12 @@ enum UITestFlags {
     static let pro = isOn("UITEST_PRO")
     /// `UITEST_CAPTURE=1`: press the shutter once the screen is up.
     static let capture = isOn("UITEST_CAPTURE")
+    /// `UITEST_STOP_AFTER=<seconds>`: with `UITEST_CAPTURE`, press Stop that long after the
+    /// shutter. The stub sky closes a video frame in ~10 s, faster than a tap can be scripted.
+    static let stopAfter = environment["UITEST_STOP_AFTER"].flatMap(Double.init)
     /// `UITEST_OVERLAY=0`: start with the sky overlay off.
     static let hidesOverlay = environment["UITEST_OVERLAY"] == "0"
-    /// `UITEST_MODE`: `detector` or `moon`.
+    /// `UITEST_MODE`: `detector`, `moon` or `timelapse`.
     static let mode = environment["UITEST_MODE"]
     /// `UITEST_PANEL`: `controls` or `paywall`.
     static let panel = environment["UITEST_PANEL"]

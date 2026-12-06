@@ -23,6 +23,19 @@ struct FirstVideoFrame: Equatable {
         secondsPerFrame = max(frameExposure, 0)
     }
 
+    init(framesStacked: Int, framesNeeded: Int, secondsPerFrame: Double) {
+        self.framesStacked = framesStacked
+        self.framesNeeded = max(1, framesNeeded)
+        self.secondsPerFrame = max(secondsPerFrame, 0)
+    }
+
+    /// From the settings, for a Stop that landed before the engine took the plan: its progress
+    /// is still the viewfinder's and knows no segment size.
+    init(timelapse: TimelapseSettings, frameExposure: Double, framesStacked: Int) {
+        let plan = Int(timelapse.lightPerFrame / max(frameExposure, 0.001))
+        self.init(framesStacked: framesStacked, framesNeeded: plan, secondsPerFrame: frameExposure)
+    }
+
     var framesLeft: Int { max(0, framesNeeded - framesStacked) }
     var secondsLeft: Double { Double(framesLeft) * secondsPerFrame }
     /// Shooting one video frame takes, from an empty stack.

@@ -40,6 +40,12 @@ struct FirstVideoFrameTests {
         )
     }
 
+    @Test("A Stop before the engine took the plan still knows the first frame's size")
+    func fromSettings() {
+        let first = FirstVideoFrame(timelapse: .default, frameExposure: 1, framesStacked: 0)
+        #expect(first.earlyStop == .nothing(secondsNeeded: 10))
+    }
+
     @Test("Durations read as seconds, then minutes")
     func durationText() {
         #expect(FirstVideoFrame.durationText(0) == "1 s")

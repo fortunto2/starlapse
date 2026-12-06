@@ -45,8 +45,10 @@ extension CaptureViewModel {
     /// A time-lapse stopped before its first video frame: say what is still there, not only
     /// what is missing. 23 of 59 such sessions (1.2.3, one week) had frames a Save would keep.
     private var earlyStopMessage: String {
-        let first = FirstVideoFrame(progress: progress, frameExposure: activeSettings.frameExposure)
-        switch first?.earlyStop {
+        let exposure = activeSettings.frameExposure
+        let first = FirstVideoFrame(progress: progress, frameExposure: exposure)
+            ?? FirstVideoFrame(timelapse: timelapse, frameExposure: exposure, framesStacked: progress.framesStacked)
+        switch first.earlyStop {
         case .photo(let frames):
             return String(
                 format: String(localized: "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos."), // swiftlint:disable:this line_length
@@ -57,8 +59,6 @@ extension CaptureViewModel {
                 format: String(localized: "Stopped before any frame was stacked. One video frame takes about %@ of shooting."), // swiftlint:disable:this line_length
                 FirstVideoFrame.durationText(seconds)
             )
-        case nil:
-            return String(localized: "No video: the session ended before the first time-lapse frame.")
         }
     }
 

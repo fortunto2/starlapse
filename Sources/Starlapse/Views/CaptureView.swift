@@ -134,6 +134,9 @@ struct CaptureView: View {
         if UITestFlags.mode == "detector" {
             model.select(.detector)
         }
+        if UITestFlags.mode == "timelapse" {
+            model.select(.timelapse)
+        }
         if UITestFlags.hidesOverlay {
             showsOverlay = false
         }
@@ -150,6 +153,10 @@ struct CaptureView: View {
             // The Moon's meter needs a few frames before the shutter is worth pressing.
             if model.isMoonMode || UITestFlags.day { try? await Task.sleep(for: .seconds(5)) }
             await model.start()
+            if let seconds = UITestFlags.stopAfter {
+                try? await Task.sleep(for: .seconds(seconds))
+                await model.cancel()
+            }
         }
     }
     #endif
