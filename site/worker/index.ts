@@ -7,6 +7,7 @@
  * build's /agent-index.json through the ASSETS binding.
  */
 import { agentWorker } from 'superduper-site-kit/agent-worker';
+import { withErrorReporting } from 'superduper-site-kit/errors';
 import { createMcpHandler, loadJson, type McpTool } from 'superduper-site-kit/agent-mcp';
 
 type Env = { ASSETS: { fetch(r: Request): Promise<Response> } };
@@ -34,7 +35,7 @@ const tools: McpTool<Env>[] = [
   },
 ];
 
-export default agentWorker<Env>({
+const site = agentWorker<Env>({
   negotiation: { mode: 'rewrite', home: '/llms.txt', twinPath: () => null },
   mcp: createMcpHandler<Env>({
     server: { name: 'starlapse.app', title: 'Starlapse: night-sky camera for iPhone', version: '1.0.0' },
@@ -43,3 +44,6 @@ export default agentWorker<Env>({
     docsUrl: 'https://starlapse.app/llms.txt',
   }),
 });
+
+// superduper-analytics: a throw or a 5xx lands at analytics.superduperai.co/dashboard/errors.
+export default withErrorReporting(site, { source: 'starlapse-site', origin: 'https://starlapse.app' });
