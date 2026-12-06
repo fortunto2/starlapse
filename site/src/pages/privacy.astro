@@ -10,7 +10,7 @@ import { product } from 'superduper-site-kit/registry';
 const p = product('starlapse');
 ---
 <Base title="Privacy Policy · Starlapse" description={`Starlapse privacy policy: ${p.privacy.summary}`.slice(0, 300)}>
-  <section class="kit"><div class="wrap narrow"><PrivacyPolicy product={p} supportHref="/support/" /></div></section>
+  <section class="kit"><div class="wrap narrow"><PrivacyPolicy product={p} supportHref="/support/" siteCounter /></div></section>
 </Base>
 <style>
   .narrow{max-width:760px}
