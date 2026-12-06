@@ -226,5 +226,8 @@
  "~%.0f/h at %@": "~%.0f/h a las %@",
  "~%.1f/h at best from here. Not worth a night.": "Como mucho ~%.1f/h desde aquí. No vale una noche.",
  "−%.1f stops": "−%.1f pasos",
- "−%.1f stops noise": "−%.1f pasos de ruido"
+ "−%.1f stops noise": "−%.1f pasos de ruido",
+ "Until the first video frame": "Hasta el primer fotograma del vídeo",
+ "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "Detenido antes del primer fotograma del vídeo. Los %d fotogramas apilados se guardan como foto: toca «Guardar en Fotos».",
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "Detenido antes de apilar ningún fotograma. Un fotograma del vídeo necesita unos %@ de captura."
 }

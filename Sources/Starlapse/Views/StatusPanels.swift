@@ -247,6 +247,18 @@ struct StatusPanels: View {
             }
 
             if model.mode.isTimelapse {
+                if let first = FirstVideoFrame(
+                    progress: model.progress, frameExposure: model.activeSettings.frameExposure
+                ) {
+                    // Until it exists, "Video frames 0 / 180" read as nothing happening, and a
+                    // third of time-lapses were stopped there (1.2.3).
+                    ReadoutRow(
+                        label: "Until the first video frame",
+                        value: String(format: String(localized: "%d frames"), first.framesLeft)
+                            + " · ~" + FirstVideoFrame.durationText(first.secondsLeft),
+                        highlighted: true
+                    )
+                }
                 ReadoutRow(
                     label: "Video frames",
                     value: "\(model.progress.segmentsCompleted) / \(model.progress.segmentsRequested)"

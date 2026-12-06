@@ -17,6 +17,8 @@ struct StackProgress: Sendable, Equatable {
     /// Output frames written, in time-lapse mode.
     var segmentsCompleted: Int = 0
     var segmentsRequested: Int = 0
+    /// Frames each video frame is stacked from: the distance to the first one. See `FirstVideoFrame`.
+    var framesPerSegment: Int = 0
     /// Detector mode: transients seen, and clips actually written.
     var eventsDetected: Int = 0
     var eventsRecorded: Int = 0

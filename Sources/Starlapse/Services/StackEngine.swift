@@ -106,7 +106,8 @@ final class StackEngine: @unchecked Sendable {
         resetAlignment()
         progress = StackProgress(
             framesRequested: plan.totalFrames ?? 0,
-            segmentsRequested: plan.segments ?? 0
+            segmentsRequested: plan.segments ?? 0,
+            framesPerSegment: plan.segments == nil ? 0 : plan.framesPerSegment
         )
 
         if plan.isStoppable {

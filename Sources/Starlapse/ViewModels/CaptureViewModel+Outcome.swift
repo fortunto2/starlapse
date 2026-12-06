@@ -35,11 +35,31 @@ extension CaptureViewModel {
 
         if mode.isTimelapse, outcome != .video {
             lastSavedMessage = outcome == .empty
-                ? String(localized: "No video: the session ended before the first time-lapse frame.")
+                ? earlyStopMessage
                 : String(localized: "The video could not be written. The stacked image is kept instead.")
         }
 
         track(outcome)
+    }
+
+    /// A time-lapse stopped before its first video frame: say what is still there, not only
+    /// what is missing. 23 of 59 such sessions (1.2.3, one week) had frames a Save would keep.
+    private var earlyStopMessage: String {
+        let first = FirstVideoFrame(progress: progress, frameExposure: activeSettings.frameExposure)
+        switch first?.earlyStop {
+        case .photo(let frames):
+            return String(
+                format: String(localized: "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos."), // swiftlint:disable:this line_length
+                frames
+            )
+        case .nothing(let seconds):
+            return String(
+                format: String(localized: "Stopped before any frame was stacked. One video frame takes about %@ of shooting."), // swiftlint:disable:this line_length
+                FirstVideoFrame.durationText(seconds)
+            )
+        case nil:
+            return String(localized: "No video: the session ended before the first time-lapse frame.")
+        }
     }
 
     /// What a session that reached review amounted to. A time-lapse is judged by its clip
@@ -70,7 +90,12 @@ extension CaptureViewModel {
             props: props,
             metrics: [
                 "minutes": (Date().timeIntervalSince(session.startedAt) / 60).rounded(),
+                // Minutes round a 25-second session to 0, which is where 54 of 59 empty
+                // time-lapses sat (1.2.3). Seconds, and how far the first video frame was.
+                "seconds": Date().timeIntervalSince(session.startedAt).rounded(),
                 "frames": Double(progress.framesStacked),
+                "rejected": Double(progress.framesRejected),
+                "frames_per_video_frame": Double(progress.framesPerSegment),
                 "segments": Double(progress.segmentsCompleted),
                 "encoder_failures": Double(reviewEncoderFailures),
             ]

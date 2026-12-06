@@ -10557,6 +10557,122 @@
         }
       }
     },
+    "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقّف قبل تكديس أي إطار. يحتاج إطار واحد من الفيديو إلى نحو %@ من التصوير."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestoppt, bevor ein Bild gestackt wurde. Ein Videobild braucht etwa %@ Aufnahmezeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido antes de apilar ningún fotograma. Un fotograma del vídeo necesita unos %@ de captura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêté avant qu'une image soit empilée. Une image vidéo demande environ %@ de prise de vue."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई फ़्रेम स्टैक होने से पहले रोका गया। एक वीडियो फ़्रेम के लिए लगभग %@ की शूटिंग चाहिए।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrotto prima di sommare un fotogramma. Un fotogramma del video richiede circa %@ di ripresa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレームをスタックする前に停止しました。動画1フレームには約%@の撮影が必要です。"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiç kare yığılmadan durduruldu. Bir video karesi yaklaşık %@ çekim ister."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有叠加任何帧就停止了。一帧视频大约需要拍摄 %@。"
+          }
+        }
+      }
+    },
+    "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقّف قبل أول إطار في الفيديو. الإطارات المكدّسة وعددها %d محفوظة كصورة: اضغط «حفظ في الصور»."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem ersten Videobild gestoppt. Die %d gestackten Bilder bleiben als Foto erhalten: Tippe auf „In Fotos sichern“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido antes del primer fotograma del vídeo. Los %d fotogramas apilados se guardan como foto: toca «Guardar en Fotos»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêté avant la première image vidéo. Les %d images empilées sont gardées en photo : touchez « Enregistrer dans Photos »."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहले वीडियो फ़्रेम से पहले रोका गया। स्टैक किए गए %d फ़्रेम फ़ोटो के रूप में रखे गए हैं: “Photos में सहेजें” पर टैप करें।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrotto prima del primo fotogramma del video. I %d fotogrammi sommati restano come foto: tocca «Salva in Foto»."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の動画フレームの前に停止しました。スタックした%dフレームは写真として残ります：「写真に保存」をタップ。"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk video karesinden önce durduruldu. Yığılan %d kare fotoğraf olarak saklanır: “Fotoğraflar'a kaydet” düğmesine dokunun."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在第一帧视频之前停止了。已叠加的 %d 帧会保留为照片：点按“保存到照片”。"
+          }
+        }
+      }
+    },
     "Stretch (asinh)": {
       "localizations": {
         "ar": {
@@ -11713,6 +11829,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "视频不足2秒。请缩短间隔或延长拍摄。"
+          }
+        }
+      }
+    },
+    "Until the first video frame": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حتى أول إطار في الفيديو"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zum ersten Videobild"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta el primer fotograma del vídeo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu'à la première image vidéo"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहले वीडियो फ़्रेम तक"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fino al primo fotogramma del video"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の動画フレームまで"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk video karesine kadar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距第一帧视频"
           }
         }
       }

@@ -238,6 +238,11 @@ lost night is a count, not an inference. A review that closes without a save sen
 `docs/plan/review-outcome.md`): count sessions without those two. Pinned by `TimelapseRecoveryTests`; without fragments the unfinished
 file does not play (measured: the test goes red).
 
+`empty` (stopped before the first video frame) was a third of time-lapses on 1.2.3, 54 of 59
+inside 30 s. The panel now counts down to the first video frame (`FirstVideoFrame`), an early
+stop with frames says the photo is kept, and `capture_finished` carries `seconds`, `rejected`
+and `frames_per_video_frame` (h018).
+
 ## Stacking is argued from an emulated sky, not from taste
 
 `starlapse-stack compare` renders a linear sky with a known answer, pushes it through a

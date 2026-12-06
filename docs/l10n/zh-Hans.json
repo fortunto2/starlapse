@@ -226,5 +226,8 @@
  "~%.0f/h at %@": "%2$@ 约%1$.0f/h",
  "~%.1f/h at best from here. Not worth a night.": "在此地最多约 %.1f 颗/小时，不值得熬夜。",
  "−%.1f stops": "−%.1f档",
- "−%.1f stops noise": "噪点−%.1f档"
+ "−%.1f stops noise": "噪点−%.1f档",
+ "Until the first video frame": "距第一帧视频",
+ "Stopped before the first video frame. The %d stacked frames are kept as a photo: tap Save to Photos.": "在第一帧视频之前停止了。已叠加的 %d 帧会保留为照片：点按“保存到照片”。",
+ "Stopped before any frame was stacked. One video frame takes about %@ of shooting.": "还没有叠加任何帧就停止了。一帧视频大约需要拍摄 %@。"
 }
