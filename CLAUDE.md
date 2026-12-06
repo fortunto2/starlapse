@@ -241,7 +241,8 @@ file does not play (measured: the test goes red).
 `empty` (stopped before the first video frame) was a third of time-lapses on 1.2.3, 54 of 59
 inside 30 s. The panel now counts down to the first video frame (`FirstVideoFrame`), an early
 stop with frames says the photo is kept, and `capture_finished` carries `seconds`, `rejected`
-and `frames_per_video_frame` (h018).
+and `frames_per_video_frame` (h018). From 1.2.4 a review with nothing in it offers no
+Save and closing it sends no `discarded`, so that row is now only what its doc says it is.
 
 ## Stacking is argued from an emulated sky, not from taste
 
