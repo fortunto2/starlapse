@@ -18,10 +18,11 @@ public enum StarTracking: Equatable, Sendable {
     /// Fewest stars a frame needs to define or follow the reference.
     public static let minimumStars = 6
 
-    /// Frames in a row that see stars yet match nothing in the reference before a time-lapse
-    /// gives that reference up. Rust's iPhone, 9 Dec 2026: the phone was moved, then set down
+    /// Frames in a row the reference cannot place (no match, or too few stars to try) before
+    /// a time-lapse gives that reference up. Rust's iPhone, 9 Dec 2026: the phone was moved, then set down
     /// facing elsewhere, and 2300 frames in a row (six minutes, 60 stars each) failed to
-    /// match: the segment could never close, so the reference was never renewed. ~5 s at the
+    /// match: the segment could never close, so the reference was never renewed. Counting only
+    /// frames with stars stalled again on a starless patch (2 minutes of 0-star drops). ~5 s at the
     /// 6-7 frames a second the aligner keeps up with.
     public static let lostReferenceAfter = 30
 

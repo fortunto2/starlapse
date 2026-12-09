@@ -34,7 +34,8 @@ final class StackEngine: @unchecked Sendable {
     var latestLuminance: LumaImage?
     /// Frames gathered into the segment currently being built.
     private var framesInSegment = 0
-    /// Frames in a row with stars that did not match the reference. See `restartSegment`.
+    /// Frames in a row the reference could not place (no match, or too few stars). See
+    /// `restartSegment`.
     private var referenceMisses = 0
 
     /// Stars from the frame everything else is registered onto.
@@ -224,7 +225,9 @@ final class StackEngine: @unchecked Sendable {
                 // losing one frame of light costs far less than corrupting the stack.
                 progress.framesRejected += 1
                 logger.debug("Dropped: no alignment, \(self.progress.starsTracked) stars")
-                if progress.starsTracked >= StarTracking.minimumStars { referenceMisses += 1 }
+                // Too few stars counts as well as no match: either way the reference cannot
+                // place this frame, and a time-lapse pointed at a starless patch stalled too.
+                referenceMisses += 1
                 if (plan.segments ?? 0) > 1, StarTracking.referenceLost(consecutiveMisses: referenceMisses) {
                     restartSegment()
                 }
