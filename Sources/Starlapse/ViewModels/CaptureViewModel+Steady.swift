@@ -25,10 +25,15 @@ extension CaptureViewModel {
         return handheldAdapted(settings)
     }
 
-    /// A still star stack shot from the hand: shorter frames, more gain, and in Auto a
-    /// length a person can hold. Everything else (tripod, time-lapse, Moon, day) is untouched.
+    /// A star stack or time-lapse shot from the hand: shorter frames, more gain, and for a
+    /// still in Auto a length a person can hold. Tripod, Moon and day are untouched.
+    ///
+    /// Time-lapse was left out until 1.2.5: its one-second frames went to the motion gate from
+    /// a hand and every one was dropped (1.2.4, 3 days: 12 of 15 time-lapses empty, each with
+    /// `rejected` equal to every frame it saw). The time-lapse keeps its light per video frame;
+    /// the segment just takes more, shorter frames.
     func handheldAdapted(_ settings: CaptureSettings) -> CaptureSettings {
-        guard case .still = mode, settings.stackMode.alignsStars else { return settings }
+        guard Self.adaptsToHand(mode, stackMode: settings.stackMode) else { return settings }
         let exposure = Steadiness.handheldExposure(rate: session.holdRate, longest: settings.frameExposure)
         guard exposure < settings.frameExposure else { return settings }
         var adapted = settings
@@ -36,14 +41,16 @@ extension CaptureViewModel {
             settings.iso, from: settings.frameExposure, to: exposure, ceiling: capabilities.isoRange.upperBound
         )
         adapted.frameExposure = exposure
-        if autoLight { adapted.totalLightSeconds = min(settings.totalLightSeconds, Self.handheldAutoSeconds) }
+        if autoLight, case .still = mode {
+            adapted.totalLightSeconds = min(settings.totalLightSeconds, Self.handheldAutoSeconds)
+        }
         return adapted
     }
 
     /// What the shutter press would do with the phone held as it is now, for the hint under
     /// the light picker. Nil where holding does not matter (no gyroscope, Moon, day).
     var holdAdvice: String? {
-        guard case .still = mode, settings.stackMode.alignsStars, !isDayPhoto else { return nil }
+        guard Self.adaptsToHand(mode, stackMode: settings.stackMode), !isDayPhoto else { return nil }
         switch attitude.hold {
         case .unknown:
             return nil
@@ -57,6 +64,15 @@ extension CaptureViewModel {
                 format: String(localized: "IN THE HAND · %@ FRAMES · REST THE PHONE FOR %@"),
                 Self.shutterText(exposure), Self.shutterText(settings.frameExposure)
             )
+        }
+    }
+
+    /// Which sessions shorten their frames in the hand: those that align on stars and stack
+    /// more than one frame into a picture. Watching wants its own short frames anyway.
+    nonisolated static func adaptsToHand(_ mode: CaptureMode, stackMode: StackMode) -> Bool {
+        switch mode {
+        case .still, .timelapse: stackMode.alignsStars
+        case .detector: false
         }
     }
 

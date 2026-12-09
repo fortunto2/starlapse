@@ -125,7 +125,6 @@
  "No shower has a dark night here in the next 90 days.": "Sources/Starlapse/Views/EventsView.swift",
  "No stars to focus on. Point at open sky, or wait for cloud to pass.": "Sources/Starlapse/ViewModels/CaptureViewModel+Focus.swift",
  "No thanks": "Sources/Starlapse/Views/SkyDatasetConsentView.swift",
- "No video: the session ended before the first time-lapse frame.": "Sources/Starlapse/ViewModels/CaptureViewModel+Outcome.swift",
  "Noise reduction": "Sources/Starlapse/Views/ManualControlsView.swift",
  "Not now": "Sources/Starlapse/Views/RecoveredClipsAlert.swift",
  "Nothing crossed the frame": "Sources/Starlapse/Views/ReviewView.swift",

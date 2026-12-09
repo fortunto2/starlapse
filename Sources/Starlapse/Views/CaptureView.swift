@@ -63,6 +63,9 @@ struct CaptureView: View {
                         } else if case .still = model.mode {
                             LightPicker(model: model)
                                 .padding(.top, 8)
+                        } else if model.mode.isTimelapse {
+                            HoldAdviceLine(model: model)
+                                .padding(.top, 8)
                         }
                         modeSwitcher
                     }

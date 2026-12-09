@@ -7425,64 +7425,6 @@
         }
       }
     },
-    "No video: the session ended before the first time-lapse frame.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يوجد فيديو: انتهت الجلسة قبل أول إطار في الفاصل الزمني."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Video: Die Sitzung endete vor dem ersten Zeitrafferbild."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin vídeo: la sesión terminó antes del primer fotograma del time-lapse."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de vidéo : la session s'est terminée avant la première image du time-lapse."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "वीडियो नहीं बना: टाइम-लैप्स का पहला फ़्रेम बनने से पहले ही सेशन खत्म हो गया।"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun video: la sessione è terminata prima del primo fotogramma del time-lapse."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "動画なし：タイムラプスの最初のフレームができる前にセッションが終了しました。"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video yok: oturum ilk time-lapse karesinden önce bitti."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有视频：会话在第一帧延时画面生成前就结束了。"
-          }
-        }
-      }
-    },
     "Noise reduction": {
       "localizations": {
         "ar": {

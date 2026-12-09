@@ -111,6 +111,8 @@ extension CaptureViewModel {
                 "seconds": Date().timeIntervalSince(session.startedAt).rounded(),
                 "frames": Double(progress.framesStacked),
                 "rejected": Double(progress.framesRejected),
+                // Of those, shaken off by the motion gate: a hand, not lost stars.
+                "moved": Double(progress.framesMoved),
                 "frames_per_video_frame": Double(progress.framesPerSegment),
                 "segments": Double(progress.segmentsCompleted),
                 "encoder_failures": Double(reviewEncoderFailures),

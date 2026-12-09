@@ -59,4 +59,14 @@ struct FirstVideoFrameTests {
         let plan = SegmentPlan.timelapse(SegmentPlanTests.settings, timelapse: .default, tone: .init())
         #expect(plan.framesPerSegment == 10)
     }
+
+    @Test("A time-lapse from the hand shortens its frames like a still, a watch does not")
+    func handAdapts() {
+        let adapts = CaptureViewModel.adaptsToHand(_:stackMode:)
+        #expect(adapts(.still, .stars))
+        // 1.2.4: kept one-second frames in the hand, and the motion gate dropped all of them.
+        #expect(adapts(.timelapse(.default), .stars))
+        #expect(!adapts(.detector(.default), .stars))
+        #expect(!adapts(.timelapse(.default), .moon))
+    }
 }

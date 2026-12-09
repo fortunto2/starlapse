@@ -26,11 +26,7 @@ struct LightPicker: View {
             Text(caption)
                 .font(NightTheme.mono(9))
                 .foregroundStyle(NightTheme.dim)
-            if let advice = model.holdAdvice {
-                Text(advice)
-                    .font(NightTheme.mono(9, weight: .bold))
-                    .foregroundStyle(model.attitude.hold == .steady ? NightTheme.secondary : NightTheme.accent)
-            }
+            HoldAdviceLine(model: model)
         }
         .onAppear(perform: apply)
         .onChange(of: model.settings.stackMode) { apply() }
@@ -71,5 +67,19 @@ struct LightPicker: View {
                 .nightChip(isOn: isOn, minHeight: 30)
         }
         .accessibilityIdentifier("light-\(option.rawValue)")
+    }
+}
+
+/// How the press would shoot with the phone held as it is now. Under the light picker for a
+/// still, alone for a time-lapse, which has no picker.
+struct HoldAdviceLine: View {
+    let model: CaptureViewModel
+
+    var body: some View {
+        if let advice = model.holdAdvice {
+            Text(advice)
+                .font(NightTheme.mono(9, weight: .bold))
+                .foregroundStyle(model.attitude.hold == .steady ? NightTheme.secondary : NightTheme.accent)
+        }
     }
 }
