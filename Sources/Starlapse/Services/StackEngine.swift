@@ -15,8 +15,8 @@ final class StackEngine: @unchecked Sendable {
 
     let accumulator: FrameAccumulator
     private let queue: CaptureQueue
-    private let detector = StarDetector()
-    private let aligner = StarAligner()
+    let detector = StarDetector()
+    let aligner = StarAligner()
     private let logger = Logger.starlapse("stack")
     /// Gyroscope readings to judge each frame by; nil (or empty, in the Simulator) keeps all.
     var shakeLog: ShakeLog?
@@ -34,14 +34,16 @@ final class StackEngine: @unchecked Sendable {
     var latestLuminance: LumaImage?
     /// Frames gathered into the segment currently being built.
     private var framesInSegment = 0
+    /// Frames in a row with stars that did not match the reference. See `restartSegment`.
+    private var referenceMisses = 0
 
     /// Stars from the frame everything else is registered onto.
-    private var referenceStars: [StarPoint] = []
+    var referenceStars: [StarPoint] = []
     /// Transform from the last aligned frame back to the reference frame: the next frame's
     /// starting guess.
-    private var accumulatedTransform = SimilarityTransform.identity
+    var accumulatedTransform = SimilarityTransform.identity
     /// When the reference frame was shot and how the phone was held then (`CameraTurn`).
-    private var referencePose: (time: Double, attitude: simd_quatd?) = (0, nil)
+    var referencePose: (time: Double, attitude: simd_quatd?) = (0, nil)
     /// Moon mode's registration: the reference disc and the judge of steady frames.
     private var moonTracker = MoonTracker()
 
@@ -158,6 +160,7 @@ final class StackEngine: @unchecked Sendable {
     /// Forget where the stars were. Every entry and exit from a segment goes through here,
     /// so a new piece of tracking state only has to be cleared in one place.
     private func resetAlignment() {
+        referenceMisses = 0
         referenceStars = []
         accumulatedTransform = .identity
         moonTracker = MoonTracker()
@@ -221,9 +224,14 @@ final class StackEngine: @unchecked Sendable {
                 // losing one frame of light costs far less than corrupting the stack.
                 progress.framesRejected += 1
                 logger.debug("Dropped: no alignment, \(self.progress.starsTracked) stars")
+                if progress.starsTracked >= StarTracking.minimumStars { referenceMisses += 1 }
+                if (plan.segments ?? 0) > 1, StarTracking.referenceLost(consecutiveMisses: referenceMisses) {
+                    restartSegment()
+                }
                 report()
                 return
             }
+            referenceMisses = 0
             transform = alignment
         }
 
@@ -242,6 +250,16 @@ final class StackEngine: @unchecked Sendable {
         }
 
         report()
+    }
+
+    /// The phone now points where the reference cannot be found: a bumped tripod, or a hand
+    /// that moved and settled elsewhere. A time-lapse gives up the video frame being built and
+    /// starts it again from here; a still keeps its light and waits, since its sum is the shot.
+    private func restartSegment() {
+        logger.info("Reference lost: video frame restarts, \(self.framesInSegment) frames given up")
+        progress.framesStacked -= framesInSegment
+        framesInSegment = 0
+        resetAlignment()
     }
 
     /// Add the frame to the segment being built. False when the GPU did not take it:
@@ -265,58 +283,6 @@ final class StackEngine: @unchecked Sendable {
         framesInSegment += 1
         if !plan.isFraming { progress.framesStacked += 1 }
         return true
-    }
-
-    /// Star and disc positions are in the quarter-size luma buffer; the shader samples the frame.
-    private var lumaToFrame: Double {
-        Double(accumulator.width) / Double(max(accumulator.lumaWidth, 1))
-    }
-
-    /// Detect stars and solve this frame's transform back to the reference frame.
-    private func track(_ frame: SensorFrame) -> simd_float3x3? {
-        guard let luminance = accumulator.readLuminance(from: frame.pixelBuffer) else { return nil }
-
-        let stars = detector.detect(
-            in: luminance,
-            width: accumulator.lumaWidth,
-            height: accumulator.lumaHeight
-        )
-        progress.starsTracked = stars.count
-
-        switch StarTracking.decide(starCount: stars.count, hasReference: !referenceStars.isEmpty) {
-        case .drop:
-            return nil
-        case .stackInPlace:
-            return matrix_identity_float3x3
-        case .reference:
-            // First frame with stars defines the reference frame; nothing to solve.
-            referenceStars = stars
-            referencePose = (frame.timestamp, shakeLog?.attitude(at: frame.timestamp))
-            accumulatedTransform = .identity
-            progress.alignmentResidual = 0
-            return matrix_identity_float3x3
-        case .align:
-            break
-        }
-
-        // Straight onto the reference, from where the last frame landed: chained steps compound.
-        // And never turned further than the gyroscope saw the phone turn, plus the sky's turn.
-        let twist = referencePose.attitude.flatMap { start in
-            shakeLog?.attitude(at: frame.timestamp).map { CameraTurn.twist(from: start, to: $0) }
-        }
-        let allowed = CameraTurn.allowance(gyroTwist: twist, elapsed: frame.timestamp - referencePose.time)
-        guard let step = aligner.align(moving: stars, reference: referenceStars, initialGuess: accumulatedTransform),
-              step.isTrustworthy, abs(step.transform.rotation) <= allowed else { return nil }
-
-        accumulatedTransform = step.transform
-        progress.alignmentResidual = step.residual
-
-        // Luma-buffer coordinates up to the full frame; rotation does not depend on scale.
-        let scaled = accumulatedTransform.translationScaled(by: lumaToFrame)
-
-        // The shader walks accumulator coordinates back to frame coordinates, which is the
-        // inverse of the frame-to-reference transform solved above.
-        return scaled.inverted.matrix
     }
 
     private func completeSegment(_ plan: SegmentPlan) {

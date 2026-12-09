@@ -27,4 +27,10 @@ struct StarTrackingTests {
     func aligns() {
         #expect(StarTracking.decide(starCount: 40, hasReference: true) == .align)
     }
+
+    @Test("A reference that nothing matches for a while is given up, not chased forever")
+    func lostReference() {
+        #expect(!StarTracking.referenceLost(consecutiveMisses: StarTracking.lostReferenceAfter - 1))
+        #expect(StarTracking.referenceLost(consecutiveMisses: StarTracking.lostReferenceAfter))
+    }
 }
