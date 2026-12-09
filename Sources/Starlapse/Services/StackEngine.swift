@@ -197,6 +197,7 @@ final class StackEngine: @unchecked Sendable {
            shakeLog?.moved(frameTime: frame.timestamp, exposure: plan.exposure) == true {
             progress.framesRejected += 1
             progress.framesMoved += 1
+            logger.debug("Dropped: the phone moved during a \(plan.exposure, format: .fixed(precision: 3)) s frame")
             report()
             return
         }
@@ -219,6 +220,7 @@ final class StackEngine: @unchecked Sendable {
                 // Stacking it anyway would smear the whole result, so it is dropped —
                 // losing one frame of light costs far less than corrupting the stack.
                 progress.framesRejected += 1
+                logger.debug("Dropped: no alignment, \(self.progress.starsTracked) stars")
                 report()
                 return
             }
@@ -357,7 +359,10 @@ final class StackEngine: @unchecked Sendable {
         guard let plan else { return }
 
         if cancelled {
-            logger.info("Session cancelled after \(self.progress.framesStacked) frames")
+            logger.info("""
+                Session cancelled after \(self.progress.framesStacked) frames, \
+                \(self.progress.framesRejected) dropped, \(self.progress.framesMoved) of them moved
+                """)
         }
 
         // Stop consuming frames but leave the accumulator alone: the summed light is the
