@@ -1,1 +1,1 @@
-Time-lapse: the screen now counts down to the first video frame, in frames and seconds, so you know how long to wait before the video starts. Stop before it and the frames already stacked are kept as a photo you can save, instead of leaving with nothing.
+Time-lapse in the hand now works: frames get shorter and brighter instead of being shaken off, so the count moves from the first second. Before, every frame from a hand was dropped and the video never started. Rest the phone on something steady for the sharpest result.

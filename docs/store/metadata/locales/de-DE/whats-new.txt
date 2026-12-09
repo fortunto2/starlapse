@@ -1,1 +1,1 @@
-Zeitraffer: Der Bildschirm zählt jetzt bis zum ersten Videobild herunter, in Bildern und Sekunden, damit du weißt, wie lange es dauert. Stoppst du vorher, bleiben die bereits gestackten Bilder als Foto zum Sichern erhalten, statt dass nichts übrig bleibt.
+Zeitraffer aus der Hand funktioniert jetzt: Die Bilder werden kürzer und heller, statt als verwackelt verworfen zu werden, und der Zähler läuft ab der ersten Sekunde. Vorher wurde jedes Bild aus der Hand verworfen und das Video begann nie. Für das schärfste Ergebnis das Telefon auf etwas Stabiles legen.

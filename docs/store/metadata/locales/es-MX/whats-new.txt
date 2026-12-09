@@ -1,1 +1,1 @@
-Time-lapse: la pantalla ahora cuenta cuánto falta para el primer fotograma del video, en fotogramas y segundos, para que sepas cuánto esperar. Si detienes antes, los fotogramas ya apilados se conservan como una foto que puedes guardar, en lugar de quedarte sin nada.
+El time-lapse a pulso ya funciona: los fotogramas se acortan y se aclaran en lugar de descartarse por el movimiento, así que el conteo avanza desde el primer segundo. Antes se descartaban todos y el video nunca empezaba. Apoya el teléfono en algo firme para el resultado más nítido.

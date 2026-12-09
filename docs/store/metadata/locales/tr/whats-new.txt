@@ -1,1 +1,1 @@
-Time-lapse: ekran artık ilk video karesine ne kadar kaldığını kare ve saniye olarak gösteriyor, böylece ne kadar bekleyeceğinizi bilirsiniz. Daha önce durdurursanız, yığılmış kareler kaydedebileceğiniz bir fotoğraf olarak saklanır, elinizde hiçbir şey kalmaması yerine.
+Elde time-lapse artık çalışıyor: kareler sarsıntı yüzünden atılmak yerine kısalıp parlaklaşıyor, sayaç ilk saniyeden ilerliyor. Önceden elde çekilen her kare atılıyor ve video hiç başlamıyordu. En net sonuç için telefonu sabit bir yere koyun.
