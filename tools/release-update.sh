@@ -3,6 +3,7 @@
 # step (submission), so it is run by a person, not by an agent:
 #
 #   tools/release-update.sh            # MARKETING_VERSION / CURRENT_PROJECT_VERSION from project.yml
+#   SKIP_UPLOAD=1 tools/release-update.sh   # build already processed (VALID); resume at step 2
 #
 # 1. make testflight  (archive, sign, export, upload, wait for processing)
 # 2. create the App Store version, copying metadata from the live one
@@ -15,7 +16,7 @@ VERSION="$(sed -nE 's/^ *MARKETING_VERSION: "([^"]+)"/\1/p' project.yml)"
 BUILD="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: "([^"]+)"/\1/p' project.yml)"
 echo "== Starlapse $VERSION ($BUILD)"
 
-make testflight
+[[ "${SKIP_UPLOAD:-}" == 1 ]] || make testflight
 
 LIVE="$(asc versions list --app "$APP" --platform IOS --limit 1 --output json \
   | python3 -c 'import sys,json; r=sys.stdin.read(); print(json.loads(r[r.find("{"):])["data"][0]["attributes"]["versionString"])')"
