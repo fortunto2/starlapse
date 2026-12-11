@@ -51,6 +51,7 @@ make integration   # CLI against the domain: tonight's aiming advice
 make build         # simulator build (compile check)
 make install       # build for device + install on the paired iPhone
 make lint          # SwiftLint, currently zero warnings
+make loss          # product loss from analytics; a change names which term it moves
 ```
 
 ## Concurrency model

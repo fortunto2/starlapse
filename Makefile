@@ -36,6 +36,9 @@ test-app: gen ## Run the app-layer tests on a simulator (~40s)
 
 test-all: test test-app ## Everything
 
+loss: ## Product loss from analytics (targets in docs/feedback/targets.json); WEEKS=8 for history
+	@python3 tools/feedback_loop.py --weeks $(or $(WEEKS),2)
+
 integration: ## Run the CLI against the real sky — deterministic, no UI
 	@swift run -q starlapse-sky tonight --lat $(LAT) --lon $(LON)
 	@swift run -q starlapse-sky moon --lat $(LAT) --lon $(LON)
